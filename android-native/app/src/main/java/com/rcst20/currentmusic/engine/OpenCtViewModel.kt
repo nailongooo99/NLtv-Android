@@ -29,6 +29,30 @@ internal data class CtState(
 
 internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     val api = OpenCtApi()
+    private val presetVod by lazy { CtSourceCatalog.preset(app, "nltv-vod-sources.json") }
+    val presetLive by lazy { CtSourceCatalog.preset(app, "nltv-live-sources.json") }
+    private var gatewaySources: List<JSONObject> = emptyList()
+    private var gatewayLoadedAt: Long = 0L
+    private fun localVod(): List<JSONObject> = presetVod + store?.map("customVod").orEmpty()
+    private fun allVod(): List<JSONObject> = CtSourceCatalog.merge(gatewaySources, localVod())
+    fun liveSources(): List<JSONObject> = (store?.map("live").orEmpty() + presetLive).distinctBy { it.value("url") }
+    fun importVod(raw: String): Int {
+        val rows = CtSourceCatalog.parse(raw)
+        val s = store ?: return 0
+        val known = allVod().mapNotNull { CtSourceCatalog.canonical(it.value("url")) }.toMutableSet()
+        var count = 0
+        rows.forEach { row ->
+            val url = CtSourceCatalog.canonical(row.value("url")) ?: return@forEach
+            if (known.add(url)) { s.put("customVod", row.value("key"), row); count++ }
+        }
+        _state.update { it.copy(sources = allVod()) }; changed()
+        return count
+    }
+    fun removeVod(key: String) {
+        store?.put("customVod", key, null)
+        _state.update { it.copy(sources = allVod()) }; changed()
+    }
+
     val bili = OpenCtBiliApi.shared
     val metadata = OpenCtMetadata()
     private val _biliPlayback = MutableStateFlow<Map<Long, CtBiliPlayInfo>>(emptyMap())
@@ -184,7 +208,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         biliAccountStore = OpenCtBiliAccountStore(app, owner)
         reloadLocalBiliAccountFromVault()
     }
-    fun changed() { _state.update { it.copy(revision = it.revision + 1) } }
+    fun changed() { _state.update { it.copy(revision = it.revision + 1, sources = allVod()) } }
     fun message(value: String?) { _state.update { it.copy(message = value) } }
     fun setting(name: String, default: Boolean) = store?.setting(name, default) ?: default
     fun setSetting(name: String, value: Boolean) { store?.setSetting(name, value); if (name == "autoplayNext") videoAutoplay?.invoke(value); changed() }
@@ -216,7 +240,8 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         changed()
     }
     suspend fun sources(): List<JSONObject> {
-        if (_state.value.sources.isNotEmpty()) return _state.value.sources
+        if (gatewayLoadedAt > 0 && System.currentTimeMillis() - gatewayLoadedAt < 60_000L) return allVod()
+        if (gatewaySources.isNotEmpty()) return allVod()
         val gen = generation
         var biliNotice: String? = null
         val sources = coroutineScope {
@@ -239,16 +264,27 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
                 .distinctBy { it.value("key") }
         }
         if (gen != generation) throw CancellationException()
-        _state.update { it.copy(sources = sources, biliNotice = biliNotice) }
-        return sources
+        gatewaySources = sources
+        gatewayLoadedAt = System.currentTimeMillis()
+        val merged = allVod()
+        _state.update { it.copy(sources = merged, biliNotice = biliNotice) }
+        return merged
     }
-    fun enabled(source: JSONObject): Boolean = source.value("key") !in store?.list("disabledSources").orEmpty()
+    fun enabled(source: JSONObject): Boolean {
+        val key = source.value("key")
+        if (key in store?.list("disabledSources").orEmpty()) return false
+        if (key in store?.list("enabledSources").orEmpty()) return true
+        return source.optBoolean("defaultEnabled", true)
+    }
     fun quarantined(key: String) = (quarantine[key] ?: 0L) > System.currentTimeMillis()
     fun toggleSource(key: String) {
         val s = store ?: return
+        val source = allVod().firstOrNull { it.value("key") == key } ?: return
         val off = s.list("disabledSources").toMutableSet()
-        if (!off.add(key)) off.remove(key)
-        s.setList("disabledSources", off.toList()); changed()
+        val on = s.list("enabledSources").toMutableSet()
+        if (enabled(source)) { off.add(key); on.remove(key) }
+        else { off.remove(key); on.add(key) }
+        s.setList("disabledSources", off.toList()); s.setList("enabledSources", on.toList()); changed()
     }
     private fun searchSources(all: List<JSONObject>, only: String? = null): List<JSONObject> {
         val enabled = all.filter { enabled(it) && (only == null || it.value("key") == only) }
@@ -418,7 +454,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
             ensureCurrent(gen)
             return CtDetail(restoreSubject(video).copy(total = episodes.size), episodes, video.summary)
         }
-        val src = sources().firstOrNull { it.value("key") == video.source } ?: throw IOException("这个点播源已不可用，可按片名搜索其它来源")
+        val src = (sources() + localVod()).firstOrNull { it.value("key") == video.source } ?: throw IOException("这个点播源已不可用，可按片名搜索其它来源")
         val detail = api.detail(restoreSubject(video), src)
         ensureCurrent(gen)
         rememberSubject(detail.video)
@@ -433,7 +469,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
                 group.map { source -> async {
                     val key = source.value("key")
                     val text = try {
-                        val result = api.call("/api/source/test", body = json("url" to source.value("url")))
+                        val result = api.testSource(source)
                         if (result.optBoolean("ok")) { quarantine.remove(key); misses.remove(key); "可用 · ${result.optLong("ms")} ms" }
                         else "暂不可用"
                     } catch (e: CancellationException) { throw e } catch (_: Exception) { "检测失败" }

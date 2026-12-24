@@ -1,5 +1,7 @@
 package com.rcst20.currentmusic.engine
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,6 +28,31 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
     val state by tv.state.collectAsStateWithLifecycle()
     var error by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var importOpen by rememberSaveable { mutableStateOf(false) }
+    var importText by rememberSaveable { mutableStateOf("") }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val fileImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val n = input.read(buffer); if (n < 0) break
+                            require(output.size() + n <= 4_000_000) { "导入文件过大" }
+                            output.write(buffer, 0, n)
+                        }
+                        output.toString("UTF-8")
+                    } ?: error("无法读取文件")
+                }
+                notice = "已添加 ${tv.importVod(text)} 个新来源（重复地址已跳过）"
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { notice = e.message ?: "导入失败" }
+        }
+    }
     LaunchedEffect(retry) {
         error = null
         try { tv.sources() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message }
@@ -47,10 +76,17 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                 ) { Text("检测全部") }
             }
         }
+        item(key = "import") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { importOpen = true }, modifier = Modifier.weight(1f)) { Text("粘贴导入") }
+                FilledTonalButton(onClick = { fileImport.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Text("文件导入") }
+            }
+            notice?.let { CtMessage(it) }
+        }
         item(key = "tip") {
             CtSurfaceCard {
                 Text(
-                    "连续失败 3 次会暂停搜索该源 10 分钟，测速成功后立即恢复；手动停用的来源会参与云同步。",
+                    "连续失败 3 次会暂停搜索该源 10 分钟。补充预设默认关闭，可按需启用；自定义来源保存在本机。导入 JSON、Markdown 或“名称,地址”文本。",
                     style = CtTheme.typography.bodySmall,
                     color = CtTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -83,6 +119,9 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                         )
                         Switch(tv.enabled(source), { tv.toggleSource(key) })
                     }
+                    if (source.value("url").isNotBlank()) Text(source.value("url"),
+                        style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CtStatusBadge(badgeText, badgeTone, modifier = Modifier.weight(1f, fill = false))
                         Spacer(Modifier.weight(1f))
@@ -92,9 +131,25 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) { Text("测速恢复") }
                         }
+                        if (source.optBoolean("custom")) TextButton(onClick = { tv.removeVod(key) }) { Text("删除") }
                     }
                 }
             }
+        }
+    }
+    if (importOpen) com.itos.coui.dialog.Dialog(
+        onDismissRequest = { importOpen = false }, title = "导入自定义点播源",
+        confirmAction = com.itos.coui.dialog.CouiDialogAction("导入", enabled = importText.isNotBlank(),
+            style = com.itos.coui.button.CouiButtonStyle.Primary, onClick = {
+                runCatching { tv.importVod(importText) }
+                    .onSuccess { notice = "已添加 $it 个新来源（重复地址已跳过）"; importText = ""; importOpen = false }
+                    .onFailure { notice = it.message ?: "导入失败" }
+            }),
+        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", { importOpen = false })
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CtTextField(importText, { importText = it }, title = "接口地址 / JSON / 文本", maxLines = 8)
+            notice?.let { Text(it, style = CtTheme.typography.bodySmall) }
         }
     }
 }
@@ -118,9 +173,9 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
     var error by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
     var removal by remember { mutableStateOf<JSONObject?>(null) }
-    val sources = remember(state.revision) { tv.store?.map("live").orEmpty() }
+    val sources = remember(state.revision) { tv.liveSources() }
     val source = sources.firstOrNull { it.value("id") == selected }
-    LaunchedEffect(selected, retry) {
+    LaunchedEffect(source?.value("url"), retry) {
         channels = emptyList(); group = ""; status = emptyMap(); error = null
         if (source != null) {
             busy = true
@@ -153,7 +208,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
             Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 10.dp)) {
                 CtEmptyState(
                     R.drawable.ic_tv, "还没有直播源",
-                    "当前站点没有默认直播源。添加你自己的 M3U 播放列表后即可分组浏览和播放。",
+                    "添加自己的 M3U 或 TXT 播放列表后即可分组浏览和播放。",
                     actionLabel = "添加 M3U 源"
                 ) { add = true }
             }
@@ -205,7 +260,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                     ) { Text(if (probing) "检测中…" else "检测频道 (${filtered.size.coerceAtMost(100)})") }
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(
+                if (!src.value("id").startsWith("preset-")) TextButton(
                     onClick = { removal = src },
                     colors = ButtonDefaults.textButtonColors(contentColor = CtTheme.colorScheme.error)
                 ) { Text("删除此源") }
@@ -219,7 +274,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(filtered, key = { it.group + "|" + it.name }) { channel ->
+            items(filtered, key = { it.group + "|" + it.name + "|" + it.url }) { channel ->
                 val result = status[channel.url]
                 CtSurfaceCard(onClick = { OpenCtPlayerActivity.openLive(context, channel, state.owner) }) {
                     Row(

@@ -494,7 +494,7 @@ private fun ctMediaItem(video: CtVideo, episode: CtEpisode, index: Int, owner: L
     }
     val uri = if (episode.biliEpId > 0) android.net.Uri.Builder().scheme("openct-bili").authority("episode")
         .path("/${episode.biliEpId}").appendQueryParameter("owner", owner.toString())
-        .appendQueryParameter("quality", quality).build().toString() else OpenCtApi.proxy(episode.url)
+        .appendQueryParameter("quality", quality).build().toString() else if (video.source.startsWith("local-vod-") && episode.url.startsWith("https://", true)) episode.url else OpenCtApi.proxy(episode.url)
     return MediaItem.Builder().setMediaId("${video.key}/$index").setUri(uri)
         .apply {
             if (episode.biliEpId > 0) setMimeType(MimeTypes.APPLICATION_MPD)

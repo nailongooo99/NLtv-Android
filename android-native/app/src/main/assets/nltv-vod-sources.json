@@ -1,0 +1,2160 @@
+[
+  {
+    "key": "local-vod-7e1029c5fdff398366eb795b",
+    "name": "量子资源 · lzzyapi.com",
+    "url": "https://lzzyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-9785cb8c764b9c856540c0ab",
+    "name": "如意资源 · bycj.rytvapi.com",
+    "url": "https://bycj.rytvapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-e86eec9ebd2867ab9a4c12be",
+    "name": "360",
+    "url": "https://360zy.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://360zy.com"
+  },
+  {
+    "key": "local-vod-b4d1d4aa4bb8bb3635a11dcd",
+    "name": "电影天堂 · api.dyttcj.com",
+    "url": "https://api.dyttcj.com/api.php/provide/vod/at/json/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-4d199e2f90821293e45dc45e",
+    "name": "暴风资源 · apibfzy.com",
+    "url": "https://apibfzy.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-fb18c630bd6e2a1806e90956",
+    "name": "天涯资源 · tyyszy.com",
+    "url": "https://tyyszy.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://tyyszy.com"
+  },
+  {
+    "key": "local-vod-8235fdb356c501d89bfce543",
+    "name": "天涯资源 · tyyszyapi.com",
+    "url": "https://tyyszyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-cceade9413d9547f7fe929f0",
+    "name": "非凡资源 · api.ffzyapi.com",
+    "url": "https://api.ffzyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://cj.ffzyapi.com"
+  },
+  {
+    "key": "local-vod-361de0f46352c47d7f97d44b",
+    "name": "茅台资源 · caiji.maotaizy.cc",
+    "url": "https://caiji.maotaizy.cc/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://mtzy.me"
+  },
+  {
+    "key": "local-vod-1e24f6974f6446c1ae6ce8b9",
+    "name": "极速资源",
+    "url": "https://jszyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://jszyapi.com"
+  },
+  {
+    "key": "local-vod-5ffb6e9a093b753fce7a7f98",
+    "name": "魔都资源",
+    "url": "https://www.mdzyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.moduzy.net"
+  },
+  {
+    "key": "local-vod-2d16563dc730c0419ec3e018",
+    "name": "最大资源 · api.zuidapi.com",
+    "url": "https://api.zuidapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://zuida.xyz"
+  },
+  {
+    "key": "local-vod-bfa23ac81653d39dd9fb7ba9",
+    "name": "无尽资源 · api.wujinapi.me",
+    "url": "https://api.wujinapi.me/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://wujinzy.com"
+  },
+  {
+    "key": "local-vod-59763684b36e6f2c4e1df595",
+    "name": "百度资源",
+    "url": "https://api.apibdzy.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://api.apibdzy.com"
+  },
+  {
+    "key": "local-vod-790172e095caf7cc8d9e0d5e",
+    "name": "红牛资源 · www.hongniuzy2.com",
+    "url": "https://www.hongniuzy2.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.hongniuzy.com"
+  },
+  {
+    "key": "local-vod-758c1cc2184981f8a4fafdbc",
+    "name": "新浪资源 · api.xinlangapi.me",
+    "url": "https://api.xinlangapi.me/xinlangapi.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-81f906d22adf7f16cc9b14e5",
+    "name": "CK资源",
+    "url": "https://ckzy.me/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://ckzy.me"
+  },
+  {
+    "key": "local-vod-bd3c0500399a339775a06b6a",
+    "name": "豪华资源",
+    "url": "https://hhzyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.haohuazy.com"
+  },
+  {
+    "key": "local-vod-9374d86c798e58fafa9174ec",
+    "name": "速博资源",
+    "url": "https://subocj.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-b36cb234dc3dba3ee970ee4e",
+    "name": "爱奇艺资源",
+    "url": "https://iqiyizyapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://iqiyizyapi.com"
+  },
+  {
+    "key": "local-vod-d6abf09efcd48c6dce644f09",
+    "name": "猫眼资源",
+    "url": "https://api.maoyanapi.top/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.maoyanzy.com"
+  },
+  {
+    "key": "local-vod-ddda44abbd9722b84326f553",
+    "name": "金鹰点播 · jinyingzy.com",
+    "url": "https://jinyingzy.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://jinyingzy.com"
+  },
+  {
+    "key": "local-vod-fc4bc5d92b095f5a783d9f3a",
+    "name": "光速资源 · api.guangsuapi.com · 3d9f3a",
+    "url": "https://api.guangsuapi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": true,
+    "isAdult": false,
+    "origins": [
+      "tvbox",
+      "源合集-a",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://api.guangsuapi.com"
+  },
+  {
+    "key": "local-vod-fe291fd8d754c4b8b0751fde",
+    "name": "豆瓣资源 · caiji.dbzy5.com",
+    "url": "https://caiji.dbzy5.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json",
+    "detail": "https://dbzy.tv"
+  },
+  {
+    "key": "local-vod-31c573e633aa49db72b0353e",
+    "name": "卧龙资源 · wolongzyw.com",
+    "url": "https://wolongzyw.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://wolongzyw.com"
+  },
+  {
+    "key": "local-vod-10ee9009c31aca814d2a6de8",
+    "name": "iKun资源",
+    "url": "https://ikunzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://ikunzy.com"
+  },
+  {
+    "key": "local-vod-cc855a82f44a962d25273cee",
+    "name": "电影天堂 · caiji.dyttzyapi.com · 273cee",
+    "url": "http://caiji.dyttzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "http://caiji.dyttzyapi.com"
+  },
+  {
+    "key": "local-vod-6366f2d688582a9fca62b3ee",
+    "name": "量子资源 · cj.lzcaiji.com",
+    "url": "https://cj.lzcaiji.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json",
+    "detail": "https://cj.lzcaiji.com"
+  },
+  {
+    "key": "local-vod-84e8ae98e25aa061261b825a",
+    "name": "360 资源",
+    "url": "https://360zyzz.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json",
+    "detail": "https://360zy.com"
+  },
+  {
+    "key": "local-vod-d34ce5f81d495af7b41cf78f",
+    "name": "暴风资源 · bfzy2.tv",
+    "url": "https://bfzy2.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-5c43ddcfd4d94a1d1c0c6f1a",
+    "name": "新浪资源 · api.xinlangapi.com",
+    "url": "https://api.xinlangapi.com/xinlangapi.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://xinlangapi.com"
+  },
+  {
+    "key": "local-vod-a99acd4e73e59533b3b6a927",
+    "name": "旺旺资源",
+    "url": "https://api.wwzy.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://api.wwzy.tv"
+  },
+  {
+    "key": "local-vod-6a2f5596367402f26ef218dd",
+    "name": "速播资源",
+    "url": "https://subocaiji.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.subozy.com"
+  },
+  {
+    "key": "local-vod-8014a71db8dace1a7637902e",
+    "name": "金鹰点播 · jyzyapi.com",
+    "url": "https://jyzyapi.com/provide/vod/from/jinyingyun/at/json",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json",
+    "detail": "https://jinyingzy.com"
+  },
+  {
+    "key": "local-vod-5a69484ce0ffec4931cbd044",
+    "name": "飘零资源",
+    "url": "https://p2100.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://p2100.net"
+  },
+  {
+    "key": "local-vod-e07039e4e83284f3640a69f5",
+    "name": "U酷影视",
+    "url": "https://api.ukuapi88.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.ukuzy.com"
+  },
+  {
+    "key": "local-vod-b7990671ab43eae391b9e2cc",
+    "name": "魔都动漫",
+    "url": "https://caiji.moduapi.cc/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://caiji.moduapi.cc"
+  },
+  {
+    "key": "local-vod-696d3e1521a8c83a093b18ba",
+    "name": "如意资源 · cj.rycjapi.com",
+    "url": "https://cj.rycjapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.ryzyw.com"
+  },
+  {
+    "key": "local-vod-0f109f886382062b6051c4f0",
+    "name": "百度云zy",
+    "url": "https://pz.v88.qzz.io/?url=https://api.apibdzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json",
+    "detail": "https://bdzy1.com"
+  },
+  {
+    "key": "local-vod-33092de1b3ed82f2cee4ec85",
+    "name": "艾旦影视 · pz.v88.qzz.io",
+    "url": "https://pz.v88.qzz.io/?url=https://lovedan.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json",
+    "detail": "https://lovedan.net"
+  },
+  {
+    "key": "local-vod-590933b2dd78d0cb7f1bd3fb",
+    "name": "紅牛資源",
+    "url": "http://hongniuzy2.com/api.php/provide/vod/from/hnm3u8",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-4aecd3dfc7bed03e62745916",
+    "name": "量子資源",
+    "url": "http://cj.lziapi.com/api.php/provide/vod/from/lzm3u8",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-2ab551edbf366199504f23b8",
+    "name": "金鹰资源 · jyzyapi.com · 4f23b8",
+    "url": "http://jyzyapi.com/provide/vod/from/jinyingm3u8",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-5b5a1a472fbee085d84e3a28",
+    "name": "光速资源 · api.guangsuapi.com · 4e3a28",
+    "url": "http://api.guangsuapi.com/api.php/provide/vod/from/gsm3u8",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-3d5f0961d868f5a29edf3e6e",
+    "name": "U酷",
+    "url": "https://api.ukuapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://api.ukuapi.com"
+  },
+  {
+    "key": "local-vod-f0ccb025823f90d7f87281d3",
+    "name": "艾旦影视 · lovedan.net",
+    "url": "http://lovedan.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-060324185727f0c8cf54e030",
+    "name": "非凡资源（备用）",
+    "url": "https://ffzy5.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-c95160479ba0bb3b2c292b46",
+    "name": "量子",
+    "url": "https://cj.lziapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-339d67c00a43788fc4091fd6",
+    "name": "虎牙",
+    "url": "https://www.huyaapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://www.huyaapi.com"
+  },
+  {
+    "key": "local-vod-79ae54071008886a20eece85",
+    "name": "最大",
+    "url": "http://zuidazy.me/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "http://zuidazy.me"
+  },
+  {
+    "key": "local-vod-ba6419789c1c13cc65df4227",
+    "name": "优质资源",
+    "url": "https://api.yyzy-tv.vip/inc/apijson.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-a137e55992317d2aa760aa7e",
+    "name": "麒麟资源",
+    "url": "https://www.qlys.cc/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-a"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-77ba3e2e3d3c7a779ff4a0f6",
+    "name": "1080资源",
+    "url": "https://api.1080zyku.com/inc/api_mac10.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://api.1080zyku.com"
+  },
+  {
+    "key": "local-vod-48ce51e9c9e37dd1484a4250",
+    "name": "155资源",
+    "url": "https://155api.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://155api.com"
+  },
+  {
+    "key": "local-vod-34d17442bc922533c0aebc04",
+    "name": "wujinapi无尽",
+    "url": "https://api.wujinapi.cc/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-704747d2b1f6359259e82c94",
+    "name": "丫丫点播",
+    "url": "https://cj.yayazy.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://cj.yayazy.net"
+  },
+  {
+    "key": "local-vod-63adc65f923cf281c3f38c3b",
+    "name": "卧龙点播",
+    "url": "https://collect.wolongzyw.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://collect.wolongzyw.com"
+  },
+  {
+    "key": "local-vod-b765ae23e55b8bea049c1a32",
+    "name": "卧龙资源 · collect.wolongzy.cc",
+    "url": "https://collect.wolongzy.cc/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-6abc6b8e062bbac0c82658ab",
+    "name": "小猫咪资源",
+    "url": "https://zy.xmm.hk/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://zy.xmm.hk"
+  },
+  {
+    "key": "local-vod-61ed1b1099e8ce369aa47e9e",
+    "name": "无尽资源 · api.wujinapi.com",
+    "url": "https://api.wujinapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-47703ae5d6bf0d5cd3770a78",
+    "name": "无尽资源 · api.wujinapi.net",
+    "url": "https://api.wujinapi.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-16fa88cc2e16862330f4a4cb",
+    "name": "旺旺短剧",
+    "url": "https://wwzy.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://wwzy.tv"
+  },
+  {
+    "key": "local-vod-8e529b20899aa1c48494c1bf",
+    "name": "暴风资源 · bfzyapi.com",
+    "url": "https://bfzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-5c413d55f2ca2d49754c2be7",
+    "name": "樱花资源 · m3u8.apiyhzy.com",
+    "url": "https://m3u8.apiyhzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-23532f2906627b9ba7fc78f0",
+    "name": "步步高资源",
+    "url": "https://api.yparse.com/api/json",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-a9e4bb24a20f8020831c6860",
+    "name": "牛牛点播",
+    "url": "https://api.niuniuzy.me/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://api.niuniuzy.me"
+  },
+  {
+    "key": "local-vod-dc5cd0ef0eea8a56cd87d0e7",
+    "name": "百万资源",
+    "url": "https://api.bwzyz.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://api.bwzyz.com"
+  },
+  {
+    "key": "local-vod-9be3d45fadd6e372fd72cf9a",
+    "name": "神马云",
+    "url": "https://api.1080zyku.com/inc/apijson.php/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://api.1080zyku.com"
+  },
+  {
+    "key": "local-vod-3c340030770c07949e9c9781",
+    "name": "索尼资源",
+    "url": "https://suoniapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-605edd68e02daada69df48fe",
+    "name": "豆瓣资源 · caiji.dbzy.tv",
+    "url": "https://caiji.dbzy.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://caiji.dbzy.tv"
+  },
+  {
+    "key": "local-vod-006b21cf164dee17626b5be8",
+    "name": "豆瓣资源 · dbzy.tv",
+    "url": "https://dbzy.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://dbzy.tv"
+  },
+  {
+    "key": "local-vod-8d82ffa7f9899260d42bd419",
+    "name": "金鹰资源 · jyzyapi.com · 2bd419",
+    "url": "https://jyzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://jyzyapi.com"
+  },
+  {
+    "key": "local-vod-1332a849cbebd1cdcf91aba2",
+    "name": "閃電资源",
+    "url": "https://sdzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://sdzyapi.com"
+  },
+  {
+    "key": "local-vod-d48b3a506f7b06d8183d96c8",
+    "name": "非凡资源 · cj.ffzyapi.com",
+    "url": "https://cj.ffzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "https://cj.ffzyapi.com"
+  },
+  {
+    "key": "local-vod-614c4eac89ae51446d04e0ae",
+    "name": "魔爪资源",
+    "url": "https://mozhuazy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://mozhuazy.com"
+  },
+  {
+    "key": "local-vod-3b0a8bf2221c04a065d210ae",
+    "name": "黑木耳",
+    "url": "https://json.heimuer.xyz/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://json.heimuer.xyz"
+  },
+  {
+    "key": "local-vod-41d442753606950cc7fb422b",
+    "name": "黑木耳点播",
+    "url": "https://json02.heimuer.xyz/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://json02.heimuer.xyz"
+  },
+  {
+    "key": "local-vod-6b2a67e88178fe2e70ebed2c",
+    "name": "91麻豆",
+    "url": "https://91md.me/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://91md.me"
+  },
+  {
+    "key": "local-vod-011431a4a578e72aa3cf9e0b",
+    "name": "AIvin",
+    "url": "http://lbapiby.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-d8eca036028485a3566a4f62",
+    "name": "JKUN资源",
+    "url": "https://jkunzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://jkunzyapi.com"
+  },
+  {
+    "key": "local-vod-ed4fa19c12b4c7bbed5ecec3",
+    "name": "souav资源",
+    "url": "https://api.souavzy.vip/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://api.souavzy.vip"
+  },
+  {
+    "key": "local-vod-c521e6bdb1ce540e5b9411f6",
+    "name": "乐播资源",
+    "url": "https://lbapi9.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-dde5731b42ad3d47b31dcc08",
+    "name": "奥斯卡资源",
+    "url": "https://aosikazy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://aosikazy.com"
+  },
+  {
+    "key": "local-vod-72d74dc986f04b6a0e5c6ee3",
+    "name": "奶香香",
+    "url": "https://Naixxzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://Naixxzy.com"
+  },
+  {
+    "key": "local-vod-fda1dce1dfb77d6a3434918f",
+    "name": "森林资源",
+    "url": "https://slapibf.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://slapibf.com"
+  },
+  {
+    "key": "local-vod-d8e47a78ffb3aad534524c92",
+    "name": "淫水机资源",
+    "url": "https://www.xrbsp.com/api/json.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://www.xrbsp.com"
+  },
+  {
+    "key": "local-vod-67b0d078e3f9f6b1df424fbb",
+    "name": "玉兔资源",
+    "url": "https://apiyutu.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://apiyutu.com"
+  },
+  {
+    "key": "local-vod-78ae38d538e89ac75d31329d",
+    "name": "番号资源",
+    "url": "http://fhapi9.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-fe7da656673bca30ff32e0ae",
+    "name": "白嫖资源",
+    "url": "https://www.kxgav.com/api/json.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://www.kxgav.com"
+  },
+  {
+    "key": "local-vod-ecfd60b91acd195c79c1816b",
+    "name": "精品资源",
+    "url": "https://www.jingpinx.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://www.jingpinx.com"
+  },
+  {
+    "key": "local-vod-60a8a8d127afcd27b2ae81d8",
+    "name": "美少女资源",
+    "url": "https://www.msnii.com/api/json.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://www.msnii.com"
+  },
+  {
+    "key": "local-vod-70a4cbda192f5778d1021f01",
+    "name": "老色逼资源",
+    "url": "https://apilsbzy1.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://apilsbzy1.com"
+  },
+  {
+    "key": "local-vod-4588b8628d0c7966e62a3f18",
+    "name": "色南国",
+    "url": "https://api.sexnguon.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://api.sexnguon.com"
+  },
+  {
+    "key": "local-vod-c330eaca7ee497bfffe9e6f5",
+    "name": "色猫资源",
+    "url": "https://api.maozyapi.com/inc/apijson_vod.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "https://api.maozyapi.com"
+  },
+  {
+    "key": "local-vod-befcdf4f3f820539be340c23",
+    "name": "辣椒资源",
+    "url": "https://apilj.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://apilj.com"
+  },
+  {
+    "key": "local-vod-78a5df6fcc3d4f649a847b3d",
+    "name": "香奶儿资源",
+    "url": "https://www.gdlsp.com/api/json.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://www.gdlsp.com"
+  },
+  {
+    "key": "local-vod-67a34ebefa7ad0d775b4298e",
+    "name": "鲨鱼资源",
+    "url": "https://shayuapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://shayuapi.com"
+  },
+  {
+    "key": "local-vod-e65fac5abe94d8577d584742",
+    "name": "黄AV资源",
+    "url": "https://www.pgxdy.com/api/json.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json",
+    "detail": "https://www.pgxdy.com"
+  },
+  {
+    "key": "local-vod-827db570d348ff49b4833ca4",
+    "name": "非凡影视",
+    "url": "http://ffzy5.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json",
+    "detail": "http://ffzy5.tv"
+  },
+  {
+    "key": "local-vod-893b41c0f69a84c78f3f7142",
+    "name": "快播资源网站",
+    "url": "https://gayapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-072b57c84d86493bae7aaefc",
+    "name": "杏吧资源",
+    "url": "https://xingba111.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-519735d24cc0605717dc0ad4",
+    "name": "爱短剧.cc",
+    "url": "https://www.aiduanju.cc/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-1195a8d131c690a05b18f929",
+    "name": "华为吧资源",
+    "url": "https://huawei8.live/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-4bd797af70cd6e5b0ad6e17f",
+    "name": "淘片资源",
+    "url": "https://taopianapi.com/cjapi/sda/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-c4cb63512ec759a0a437102e",
+    "name": "红牛资源 · www.hongniuzy3.com",
+    "url": "https://www.hongniuzy3.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-2d82b4972c2657331a7fad11",
+    "name": "索尼-闪电资源",
+    "url": "https://xsd.sdzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-ffb12753653057e93e8194d5",
+    "name": "金鹰资源采集网",
+    "url": "https://jyzyapi.com/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-bfc242154da1c308a7fb88db",
+    "name": "蜂巢片库",
+    "url": "https://api.fczy888.me/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-fc93abfea00328b20a340bc3",
+    "name": "金马资源网",
+    "url": "https://api.jmzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-59890690bfba323453cf6d50",
+    "name": "大地资源网络",
+    "url": "https://dadiapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-42c8e1888b09c45c2fdd1d22",
+    "name": "黄色资源啊啊",
+    "url": "https://hsckzy888.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-6a34006e9a989e100b218cbd",
+    "name": "小鸡资源",
+    "url": "https://api.xiaojizy.live/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-b7e15016881c1e1fb38d4ff8",
+    "name": "快车资源阿",
+    "url": "https://caiji.kuaichezy.org/api.php/provide",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-7916178c675c78dcb579bb26",
+    "name": "辣椒资源黄黄",
+    "url": "https://apilj.com/api.php/provide",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-a67a346398694e2d31bf3d67",
+    "name": "优质资源库1080zyk6.com高清",
+    "url": "https://api.yzzy-api.com/inc/ldg_api_all.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-280a40e79c96302173b29fa9",
+    "name": "iqiyi资源",
+    "url": "https://www.iqiyizyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-3b939b81e75758cf79679990",
+    "name": "细胞采集黄色",
+    "url": "https://www.xxibaozyw.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-b",
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-7b59216e0b73b6fb672ed028",
+    "name": "七七影视",
+    "url": "https://www.qiqidys.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-458e887a1562e941965d6cc1",
+    "name": "饭团影视",
+    "url": "https://www.fantuan.tv/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-b"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-e69a581d15ee7fb4b2f1c75a",
+    "name": "豪华资源站",
+    "url": "https://haohuazy.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-09dc3216d209831aaee0ebfd",
+    "name": "新极品资源站",
+    "url": "https://jipinvip1.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-20cfdcf4ad4e746c2b12b422",
+    "name": "索尼采集站",
+    "url": "https://suonizy.net/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-d8ca5d405c0162ccd9259416",
+    "name": "红牛资源站 · hongniuzy2.com",
+    "url": "http://hongniuzy2.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-04a74fee1b8253c3ed308caa",
+    "name": "茅台资源站",
+    "url": "https://mtzy5.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-74a11866154393c2bfe16c8f",
+    "name": "虎牙资源站",
+    "url": "https://huyazy.net/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-e1a8da3676ca77aad91fb564",
+    "name": "速播资源站",
+    "url": "https://www.suboziyuan.net/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-3b13284d2c8ae32387294b65",
+    "name": "大地资源站",
+    "url": "https://dadiapi.com/api.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-afe5a19b9cc50852401f5641",
+    "name": "大X子资源站",
+    "url": "https://apidanaizi.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-c1b06f719aae5e1439fd1eb2",
+    "name": "桃花资源站",
+    "url": "https://thzy1.me/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-1b776ab5d6a31baa897ef28d",
+    "name": "湿乐园资源站",
+    "url": "https://xxavs.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-a22dfcfb2b6e50f725e9c685",
+    "name": "滴滴资源站",
+    "url": "https://api.ddapi.cc/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-7e4af83619f78c22d88ecb24",
+    "name": "番茄资源站",
+    "url": "https://fqzy.me/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-e42d8f734c504f209654d3a6",
+    "name": "百花资源站",
+    "url": "https://bhziyuan.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-98532cac3ab871f6b7979ad1",
+    "name": "色猫资源站",
+    "url": "https://caiji.semaozy.net/inc/api.php",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-e7e445020637a46a76cd0973",
+    "name": "越南资源站",
+    "url": "https://api.vnzyz.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-a4d5a98c71a5d90804ced27d",
+    "name": "香蕉资源站",
+    "url": "https://www.xiangjiaozyw.com/api.php/provide/vod/",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-d2c2bbfb3b23d33280873416",
+    "name": "黑料资源站",
+    "url": "https://heiliaozyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-c31c99e100326ddb5aa71a56",
+    "name": "ok资源站",
+    "url": "https://api.okzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-10a1832a46dbb27dcd2e3494",
+    "name": "u酷资源站",
+    "url": "https://api.ukuzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-200fd74c935d0874fe498b2c",
+    "name": "优质资源站",
+    "url": "https://api.yzzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-40b2a617f6d1d91627202925",
+    "name": "如意资源站",
+    "url": "https://api.ryzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-b586e024decae1352ff61f4d",
+    "name": "快车资源站",
+    "url": "https://api.kczy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-4f8a1e07212605c576816b72",
+    "name": "新浪资源站",
+    "url": "https://api.xlzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-dc6be5459b21b9811bf0d964",
+    "name": "红牛资源站 · api.hnzy2.com",
+    "url": "https://api.hnzy2.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-127217da7a20d7f8531524b0",
+    "name": "金鹰资源站",
+    "url": "https://api.jyzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-4fbaa19f67ce8ab2175d31e1",
+    "name": "闪电资源",
+    "url": "https://api.sdzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-0ea8a0d68f8ffb96b9be30bb",
+    "name": "雅集资源站",
+    "url": "https://api.yjzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-d01f7922a3f069121ff6aff0",
+    "name": "ck资源站",
+    "url": "https://api.ckzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-45de1a4dd824c9b679603141",
+    "name": "艾旦资源站",
+    "url": "https://lovedan.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "源合集-c",
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-404ac8a4275fdf2d4edc91bd",
+    "name": "搜A-V资源站",
+    "url": "https://api.souavzyw.net/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-86da29fdf273fdd461e1f3ff",
+    "name": "豆豆资源站",
+    "url": "https://api.douapi.cc/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": true,
+    "origins": [
+      "源合集-c"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-844abbae184cff08b6039b6f",
+    "name": "电影天堂 · caiji.dyttzyapi.com · 039b6f",
+    "url": "https://caiji.dyttzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json",
+    "detail": "http://caiji.dyttzyapi.com"
+  },
+  {
+    "key": "local-vod-1bc7528c68a3c6ca5ff8390a",
+    "name": "巨量资源",
+    "url": "https://api.juliang.live/api/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-2d324bfa93a743bc416a1763",
+    "name": "快车资源",
+    "url": "https://kuaichezy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-557985eab3b089f1562df9d7",
+    "name": "樱花资源 · yhzy.cc",
+    "url": "https://yhzy.cc/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-341a6d901062fea228fd6402",
+    "name": "金鹰资源2",
+    "url": "https://jinyingzy.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-f12c9fac2973f8747e9c9e8a",
+    "name": "非凡资源2",
+    "url": "https://www.ffzy.tv/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-af8e085c7f2740c46778816a",
+    "name": "红牛资源 · hongniuzy2.com",
+    "url": "https://hongniuzy2.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-e9c4bc068bee06e86d686e56",
+    "name": "魔都资源2",
+    "url": "https://moduzy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-c1dd53c07040f761175af607",
+    "name": "极影资源2",
+    "url": "https://www.jyzyapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-7d6472ada2ff87784efca9ec",
+    "name": "最大资源 · zuidazy.me",
+    "url": "https://zuidazy.me/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-fd46d56492b1499d2343f829",
+    "name": "天空资源",
+    "url": "https://api.zeqaht.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-9c7dc778c05829a46e210863",
+    "name": "茅台资源 · maotaizy.com",
+    "url": "https://maotaizy.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  },
+  {
+    "key": "local-vod-427a5fc49f386c87e1cbc010",
+    "name": "索尼资源2",
+    "url": "https://www.suoniapi.com/api.php/provide/vod",
+    "direct": true,
+    "defaultEnabled": false,
+    "isAdult": false,
+    "origins": [
+      "ck_tv"
+    ],
+    "apiType": "json"
+  }
+]

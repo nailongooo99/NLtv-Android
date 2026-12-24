@@ -14,6 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.topappbar.TopAppBarSurface
 import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -133,9 +136,11 @@ internal fun CtCatalogDetailPage(
         }
     }
 
+    val topBackdrop = rememberCouiBackdrop()
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
+            Box(Modifier.fillMaxSize().couiBackdrop(topBackdrop)) {
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
                 Row(Modifier.fillMaxSize()) {
@@ -251,8 +256,10 @@ internal fun CtCatalogDetailPage(
                 }
             }
 
+            }
             val backInteraction = remember { MutableInteractionSource() }
             val searchInteraction = remember { MutableInteractionSource() }
+            TopAppBarSurface(backdrop = topBackdrop, useCouiBlur = false) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -295,6 +302,7 @@ internal fun CtCatalogDetailPage(
                 }
             }
 
+            }
             AnimatedVisibility(
                 visible = !wideSplit && showFloatingCta && available.isNotEmpty(),
                 enter = EngineMotion.floatingBarEnter(reduced),

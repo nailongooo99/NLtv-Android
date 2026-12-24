@@ -305,5 +305,5 @@ internal fun Scaffold(modifier: Modifier = Modifier, containerColor: Color = CtT
 @Composable
 internal fun TopAppBar(title: @Composable () -> Unit, navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}) =
-    com.itos.coui.topappbar.TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions)
+    com.itos.coui.topappbar.TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, useCouiBlur = false)
 

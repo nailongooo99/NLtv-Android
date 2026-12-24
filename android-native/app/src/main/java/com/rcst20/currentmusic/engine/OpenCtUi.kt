@@ -117,7 +117,7 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
             } else {
                 val density = LocalDensity.current
                 val keyboard = WindowInsets.ime.getBottom(density) > 0
-                val showNavigation = route.isBlank() && !keyboard
+                val showNavigation = route != "search" && !keyboard
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val wide = maxWidth >= 840.dp
                     Scaffold(
@@ -125,16 +125,13 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                         topBar = {
                             TopAppBar(
                                 title = { Text(when (route) {
-                                    "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"
+                                    "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "影视点播"
                                     "history" -> "观看历史"; "settings" -> "设置"; else -> "NLtv"
                                 }) },
                                 navigationIcon = { if (route.isNotBlank()) IconButton(onClick = back) {
                                     Icon(painterResource(R.drawable.ic_back), "返回")
                                 } },
                                 actions = {
-                                    if (route != "search") IconButton(onClick = { search("") }) {
-                                        Icon(painterResource(R.drawable.ic_search), "搜索影视")
-                                    }
                                     if (route != "settings") IconButton(onClick = { route = "settings" }) {
                                         Icon(painterResource(R.drawable.ic_settings), "设置")
                                     }
@@ -142,22 +139,23 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                             )
                         },
                         bottomBar = {
-                            if (showNavigation && !wide) CtBottomNavigation(tab) { tab = it }
+                            if (showNavigation && !wide) CtBottomNavigation(tab, onSearch = { search("") }) { tab = it; route = "" }
                         }
                     ) { padding ->
                         Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                            if (showNavigation && wide) CtWideNavigation(tab) { tab = it }
+                            if (showNavigation && wide) CtWideNavigation(tab, onSearch = { search("") }) { tab = it; route = "" }
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 CompositionLocalProvider(LocalShellPadding provides PaddingValues(0.dp)) {
                                     when (route) {
                                         "search" -> CtSearchPage(tv, open, sources = { route = "sources" }, subject = searchSubject, clearSubject = clearSearchSubject)
                                         "sources" -> CtSourcesPage(tv)
+                                        "vod" -> CtVodPage(tv, open, sources = { route = "sources" })
                                         "live" -> CtLivePage(tv)
                                         "history" -> CtHistoryPage(tv, open)
                                         "settings" -> CtSettingsPage(tv, appearance, sources = { route = "sources" }, history = { route = "history" })
                                         else -> saved.SaveableStateProvider(tab.name) {
                                             when (tab) {
-                                                CtTab.HOME -> CtHomePage(tv, open, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
+                                                CtTab.HOME -> CtHomePage(tv, open, live = { route = "live" }, sources = { route = "vod" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
                                                 CtTab.DISCOVER -> CtDiscoverPage(tv, open)
                                                 CtTab.FAVORITES -> CtFavoritesPage(tv, open)
                                                 CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
@@ -311,7 +309,7 @@ private fun CtHomePage(
     val entries = listOf(
         Triple(R.drawable.ic_explore, "发现榜单", discover),
         Triple(R.drawable.ic_tv, "电视直播", live),
-        Triple(R.drawable.ic_chart, "点播源", sources),
+        Triple(R.drawable.ic_chart, "影视点播", sources),
         Triple(R.drawable.ic_clock, "观看历史", history)
     )
     var hotData by remember { mutableStateOf<List<JSONObject>?>(null) }
@@ -624,35 +622,34 @@ internal fun ctTime(seconds: Long): String {
 }
 
 
-/** Android 14+ uses the reference floating navigation; API 33 uses its native capsule buttons.
- * The same tab selection and adaptive screen structure are kept on every device. */
+/** Flat COUI navigation without a shared card; search is an independent accessory. */
 @Composable
-private fun CtBottomNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
-    if (android.os.Build.VERSION.SDK_INT >= 34) {
-        val items = CtTab.entries.map { destination ->
-            com.itos.coui.navigation.CouiNavigationItem(destination.label,
-                androidx.compose.ui.graphics.vector.ImageVector.vectorResource(destination.icon))
-        }
-        com.itos.coui.navigation.NavigationBar(items = items, selectedIndex = tab.ordinal,
-            onSelection = { onSelected(CtTab.entries[it]) })
-    } else {
-        Row(Modifier.fillMaxWidth().background(CtTheme.colorScheme.background)
-            .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(com.itos.coui.shape.CouiCapsuleShape).background(CtTheme.colorScheme.surfaceContainerLow)
-            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun CtBottomNavigation(tab: CtTab, onSearch: () -> Unit, onSelected: (CtTab) -> Unit) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center) {
+        Row(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             CtTab.entries.forEach { destination ->
                 CtNavItem(destination, tab == destination, Modifier.weight(1f)) { onSelected(destination) }
+            }
+            FilledTonalIconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_search), "搜索影视")
             }
         }
     }
 }
 
 @Composable
-private fun CtWideNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
+private fun CtWideNavigation(tab: CtTab, onSearch: () -> Unit, onSelected: (CtTab) -> Unit) {
     Column(Modifier.width(96.dp).fillMaxHeight().background(CtTheme.colorScheme.background)
-        .padding(horizontal = 8.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        .padding(horizontal = 8.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
         CtTab.entries.forEach { destination ->
             CtNavItem(destination, tab == destination, Modifier.fillMaxWidth()) { onSelected(destination) }
+        }
+        Spacer(Modifier.weight(1f))
+        FilledTonalIconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_search), "搜索影视")
         }
     }
 }

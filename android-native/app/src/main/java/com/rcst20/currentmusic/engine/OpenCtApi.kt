@@ -3,6 +3,7 @@ package com.rcst20.currentmusic.engine
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -110,7 +111,7 @@ internal class OpenCtApi(private val root: HttpUrl = ROOT, transport: OkHttpClie
         })
     }
 
-    suspend fun search(word: String, sources: List<JSONObject>, filter: Boolean, timingProgress: (Map<String, CtSourceTiming>) -> Unit = {}, progress: (List<CtVideo>) -> Unit): CtSearch = suspendCancellableCoroutine { next ->
+    private suspend fun gatewaySearch(word: String, sources: List<JSONObject>, filter: Boolean, timingProgress: (Map<String, CtSourceTiming>) -> Unit = {}, progress: (List<CtVideo>) -> Unit): CtSearch = suspendCancellableCoroutine { next ->
         val started = TimeUnit.NANOSECONDS.toMillis(System.nanoTime())
         val req = request("/api/search", mapOf("stream" to "1"), json("wd" to word,
             "sources" to JSONArray(sources), "filterAdult" to filter)).newBuilder()
@@ -206,7 +207,46 @@ internal class OpenCtApi(private val root: HttpUrl = ROOT, transport: OkHttpClie
         })
     }
 
+    private val direct = CtDirectVod(transport)
+
+    suspend fun search(word: String, sources: List<JSONObject>, filter: Boolean,
+        timingProgress: (Map<String, CtSourceTiming>) -> Unit = {},
+        progress: (List<CtVideo>) -> Unit): CtSearch = kotlinx.coroutines.coroutineScope {
+        val local = sources.filter { it.optBoolean("direct") }
+        val remote = sources.filterNot { it.optBoolean("direct") }
+        if (local.isEmpty()) return@coroutineScope gatewaySearch(word, remote, filter, timingProgress, progress)
+        val lock = Any()
+        val rows = linkedMapOf<String, List<CtVideo>>()
+        val times = linkedMapOf<String, CtSourceTiming>()
+        fun report(kind: String, found: List<CtVideo>) = synchronized(lock) {
+            rows[kind] = found; progress(rows.values.flatten().distinctBy { it.key })
+        }
+        fun reportTime(found: Map<String, CtSourceTiming>) = synchronized(lock) {
+            times.putAll(found); timingProgress(times.toMap())
+        }
+        val gateway = if (remote.isNotEmpty()) async {
+            try { gatewaySearch(word, remote, filter, ::reportTime) { report("gateway", it) } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { CtSearch(emptyList(), remote.map { json("sourceKey" to it.value("key"), "error" to "网关连接失败") }, incomplete = true) }
+        } else null
+        val result = direct.search(word, local, filter, ::reportTime) { report("direct", it) }
+        val old = gateway?.await()
+        CtSearch((old?.videos.orEmpty() + result.videos).distinctBy { it.key }, old?.failures.orEmpty() + result.failures,
+            old?.incomplete == true, old?.timings.orEmpty() + result.timings)
+    }
+
+    suspend fun browse(source: JSONObject, page: Int, filter: Boolean): List<CtVideo> =
+        direct.browse(source, page, filter = filter)
+
+    suspend fun testSource(source: JSONObject): JSONObject {
+        if (!source.optBoolean("direct")) return call("/api/source/test", body = json("url" to source.value("url")))
+        val started = System.nanoTime()
+        direct.browse(source, 1)
+        return json("ok" to true, "ms" to (System.nanoTime() - started) / 1_000_000)
+    }
+
     suspend fun detail(video: CtVideo, source: JSONObject): CtDetail {
+        if (source.optBoolean("direct")) return direct.detail(video, source)
         val d = call("/api/detail", mapOf("id" to video.id, "source" to source.toString()))
         val info = d.optJSONObject("videoInfo") ?: throw IOException("片源没有返回影片详情，请尝试换源")
         val array = d.optJSONArray("episodes") ?: JSONArray()
@@ -230,8 +270,12 @@ internal class OpenCtApi(private val root: HttpUrl = ROOT, transport: OkHttpClie
 
     suspend fun playlist(url: String): List<CtChannel> {
         require(url.toHttpUrlOrNull()?.let { it.username.isEmpty() && it.password.isEmpty() } == true) { "请输入 HTTP 或 HTTPS 播放列表地址" }
-        return parseM3u(execute(request("/api/live/playlist", mapOf("url" to url, "format" to "m3u"), null)), url)
-            .ifEmpty { throw IOException("没有解析到频道，请检查 M3U 地址") }
+        val raw = try { execute(request("/api/live/playlist", mapOf("url" to url, "format" to "m3u"), null)) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { "" }
+        val fromGateway = parseM3u(raw, url)
+        if (fromGateway.isNotEmpty()) return fromGateway
+        return parseM3u(direct.playlist(url), url).ifEmpty { throw IOException("没有解析到频道，请检查 M3U / TXT 地址") }
     }
 
     companion object {
@@ -253,7 +297,21 @@ internal class OpenCtApi(private val root: HttpUrl = ROOT, transport: OkHttpClie
                     name = ""; group = "未分组"; logo = ""
                 }
             }
-            return channels.distinctBy { it.group to it.name }.take(5000)
+            if (channels.isEmpty() || !text.contains("#EXTINF", true)) {
+                channels.clear()
+                var category = "未分组"
+                for (row in text.lineSequence()) {
+                    val line = row.trim().removePrefix("\uFEFF")
+                    if (',' !in line || line.startsWith('#')) continue
+                    val label = line.substringBefore(',').trim()
+                    val raw = line.substringAfter(',').trim()
+                    if (raw.equals("#genre#", true)) { category = label; continue }
+                    val url = raw.toHttpUrlOrNull() ?: continue
+                    if (url.username.isEmpty() && url.password.isEmpty() && label.isNotBlank())
+                        channels += CtChannel(label, url.toString(), category, "")
+                }
+            }
+            return channels.distinctBy { Triple(it.group, it.name, it.url) }.take(5000)
         }
     }
 }

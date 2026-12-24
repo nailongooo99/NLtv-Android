@@ -15,6 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.topappbar.TopAppBarSurface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -222,9 +225,11 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
         }
     }
 
+    val topBackdrop = rememberCouiBackdrop()
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
+            Box(Modifier.fillMaxSize().couiBackdrop(topBackdrop)) {
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
                 Row(Modifier.fillMaxSize()) {
@@ -458,8 +463,10 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 }
             }
 
+            }
             // Floating translucent back pill + sticky title capsule over full-bleed hero.
             val backInteraction = remember { MutableInteractionSource() }
+            TopAppBarSurface(backdrop = topBackdrop, useCouiBlur = false) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -485,6 +492,8 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                         )
                     }
                 }
+            }
+
             }
 
             // Quick-play action surface appears only after scrolling past the hero CTA in portrait.
