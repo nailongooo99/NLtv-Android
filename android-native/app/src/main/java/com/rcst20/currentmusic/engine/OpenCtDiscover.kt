@@ -209,12 +209,12 @@ private fun CtDiscoverResults(
                             if (more && error == null) {
                                 FilledTonalButton(
                                     onClick = { page++ }, enabled = !busy,
-                                    modifier = Modifier.weight(1f), shape = com.itos.coui.shape.CouiShape(14.dp)
+                                    modifier = Modifier.weight(1f), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                                 ) { Text("加载更多") }
                             }
                             OutlinedButton(
                                 onClick = { reload() }, enabled = !busy,
-                                shape = com.itos.coui.shape.CouiShape(14.dp)
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                             ) { Text("刷新") }
                         }
                     }

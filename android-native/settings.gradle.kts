@@ -15,4 +15,3 @@ dependencyResolutionManagement {
 rootProject.name = "NLtv"
 include(":app")
 
-include(":coui")

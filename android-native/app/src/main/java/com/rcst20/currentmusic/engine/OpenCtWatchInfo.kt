@@ -100,7 +100,7 @@ internal fun CtWatchInfo(
                         FilledTonalIconButton(
                             onClick = onFavorite,
                             modifier = Modifier.size(48.dp),
-                            shape = com.itos.coui.shape.CouiShape(14.dp),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = if (favorite) CtTheme.colorScheme.primaryContainer else CtTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurfaceVariant
@@ -146,7 +146,7 @@ internal fun CtWatchInfo(
                 CtMediaBadges(info.video, info.audio, actual = true)
             }
             if (!isLive && video != null) item(key = "source") {
-                CtSurfaceCard(onClick = onSource, shape = com.itos.coui.shape.CouiShape(16.dp)) {
+                CtSurfaceCard(onClick = onSource, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -71,7 +71,7 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
         }
     }
     val score = ctRatingValue(film.rating)
-    CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(20.dp)) {
+    CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(
@@ -104,7 +104,7 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
                         onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://movie.douban.com/subject/${film.subjectId}/"))) }
                         },
-                        shape = com.itos.coui.shape.CouiShape(12.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) { Text("豆瓣 ↗", style = CtTheme.typography.labelMedium) }
                 }
@@ -127,7 +127,7 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
         ) {
             item { Text("选择对应的豆瓣版本", style = CtTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp)) }
             items(candidates, key = { it.subjectId }) { subject ->
-                CtSurfaceCard(onClick = { choose = false; scope.launch { load(subject) } }, shape = com.itos.coui.shape.CouiShape(14.dp)) {
+                CtSurfaceCard(onClick = { choose = false; scope.launch { load(subject) } }, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(subject.title, style = CtTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                         if (subject.year.isNotBlank()) Text(subject.year, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)

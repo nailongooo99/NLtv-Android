@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** COUI surface background and foreground. */
+/** Material 3 surface background and foreground. */
 @Composable
 internal fun OpenCtScaffold(
     modifier: Modifier = Modifier,
@@ -18,7 +18,7 @@ internal fun OpenCtScaffold(
         contentColor = CtTheme.colorScheme.onSurface, bottomBar = bottomBar, content = content)
 }
 
-/** A plain Column does not establish LocalCouiContentColor; the player must provide a surface. */
+/** A plain Column does not establish LocalContentColor; the player must provide a surface. */
 @Composable
 internal fun OpenCtPlayerSurface(immersive: Boolean, cover: String = "", content: @Composable () -> Unit) {
     CtTheme(colorScheme = if (immersive) Dark else CtTheme.colorScheme) {
@@ -39,7 +39,7 @@ internal fun OpenCtVideoOverlay(modifier: Modifier = Modifier, content: @Composa
     CtTheme(colorScheme = Dark) {
         Surface(
             modifier = modifier,
-            shape = com.itos.coui.shape.CouiShape(20.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
             color = CtTheme.colorScheme.surfaceContainerHigh,
             contentColor = CtTheme.colorScheme.onSurface,
             content = content

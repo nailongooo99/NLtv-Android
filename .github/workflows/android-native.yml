@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # COUI-Kit 17.0.3-alpha2 compiles against Android SDK 37.2.
+          # NLtv retains Android SDK 37.2 for the native release.
           sdkmanager 'build-tools;36.0.0' 'platforms;android-37.2'
           test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
 

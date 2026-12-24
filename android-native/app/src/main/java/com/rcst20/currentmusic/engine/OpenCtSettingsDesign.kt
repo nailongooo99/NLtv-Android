@@ -6,7 +6,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -32,8 +31,8 @@ internal fun CtSettingsRow(title: String, description: String, icon: Int, danger
     val colors = CtTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     ListItem(
-        modifier = Modifier.couiButtonFeedback(interactionSource = interaction, list = true)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+        modifier = Modifier
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick),
         headlineContent = { Text(title, color = if (danger) colors.error else colors.onSurface) },
         supportingContent = if (description.isNotBlank()) ({ Text(description) }) else null,
         leadingContent = { Icon(painterResource(icon), null, tint = if (danger) colors.error else colors.onSurfaceVariant) },
@@ -45,8 +44,8 @@ internal fun CtSettingsRow(title: String, description: String, icon: Int, danger
 internal fun CtSettingsToggle(title: String, description: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     ListItem(
-        modifier = Modifier.couiButtonFeedback(interactionSource = interaction, enabled = enabled, list = true)
-            .toggleable(value = checked, interactionSource = interaction, indication = null, enabled = enabled, role = Role.Switch, onValueChange = change),
+        modifier = Modifier
+            .toggleable(value = checked, interactionSource = interaction, indication = androidx.compose.material3.ripple(), enabled = enabled, role = Role.Switch, onValueChange = change),
         headlineContent = { Text(title) }, supportingContent = { Text(description) },
         trailingContent = { Switch(checked, onCheckedChange = null, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = CtTheme.colorScheme.surfaceContainerLow)

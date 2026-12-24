@@ -13,11 +13,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
-import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,7 +45,7 @@ import coil.request.ImageRequest
 import org.json.JSONObject
 
 internal object CtDimens {
-    val Page = com.itos.coui.layout.CouiPageDefaults.horizontalMargin
+    val Page = 16.dp
     val Section = 24.dp
     val Gap = 12.dp
     val CardRadius = 24.dp
@@ -76,7 +75,7 @@ internal fun CtStatusBadge(label: String, tone: CtStatusTone, modifier: Modifier
     }
 }
 
-/** COUI card surfaces. */ 
+/** Material 3 card surfaces. */ 
 @Composable
 internal fun CtSurfaceCard(
     modifier: Modifier = Modifier,
@@ -225,7 +224,7 @@ internal fun CtExpandableText(text: String, collapsedLines: Int = 4) {
         if (canExpand || expanded) {
             TextButton(
                 onClick = { expanded = !expanded },
-                modifier = Modifier.engineFocusRing(com.itos.coui.shape.CouiShape(10.dp)),
+                modifier = Modifier.engineFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 Text(if (expanded) "收起" else "展开", style = CtTheme.typography.labelLarge)
@@ -234,7 +233,7 @@ internal fun CtExpandableText(text: String, collapsedLines: Int = 4) {
     }
 }
 
-/** COUI film poster card with progress and metadata. */
+/** Material 3 film poster card with progress and metadata. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CtPosterCard(
@@ -253,9 +252,9 @@ internal fun CtPosterCard(
     else video.meta.replace(Regex("评分[ ]*[0-9]+(?:[.][0-9]+)?"), "").trim(' ', '·')
     val interaction = remember { MutableInteractionSource() }
     val clickModifier = if (onLongClick != null) {
-        Modifier.couiButtonFeedback(interactionSource = interaction, list = true).combinedClickable(interactionSource = interaction, indication = null, onClick = click, onLongClick = onLongClick)
-    } else Modifier.couiButtonFeedback(interactionSource = interaction, list = true).clickable(interactionSource = interaction, indication = null, onClick = click)
-    val posterShape = com.itos.coui.shape.CouiShape(CtDimens.PosterRadius)
+        Modifier.combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = click, onLongClick = onLongClick)
+    } else Modifier.clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = click)
+    val posterShape = androidx.compose.foundation.shape.RoundedCornerShape(CtDimens.PosterRadius)
     Card(
         modifier = modifier.engineFocusRing(posterShape).clip(posterShape).then(clickModifier),
         shape = CtTheme.shapes.medium,
@@ -280,7 +279,7 @@ internal fun CtPosterCard(
                 val (badgeBg, badgeFg) = if (rank == 1) scheme.tertiaryContainer to scheme.onTertiaryContainer
                     else scheme.secondaryContainer to scheme.onSecondaryContainer
                 Surface(
-                    color = badgeBg, contentColor = badgeFg, shape = com.itos.coui.shape.CouiShape(8.dp),
+                    color = badgeBg, contentColor = badgeFg, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                     modifier = Modifier.align(Alignment.TopStart).padding(7.dp)
                 ) {
                     Text(
@@ -352,7 +351,7 @@ internal fun CtMediaBadges(video: String, audio: String, actual: Boolean = false
         labels.forEach { label ->
             Surface(
                 color = CtTheme.colorScheme.surfaceContainerHigh,
-                shape = com.itos.coui.shape.CouiShape(8.dp)
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
             ) {
                 Text(
                     label, style = CtTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -370,13 +369,13 @@ internal fun CtPosterSkeleton(modifier: Modifier = Modifier) {
     Column(modifier) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                .clip(com.itos.coui.shape.CouiShape(CtDimens.PosterRadius))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(CtDimens.PosterRadius))
                 .background(fill)
         )
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth(.82f).height(12.dp).clip(com.itos.coui.shape.CouiShape(6.dp)).background(fill))
+        Box(Modifier.fillMaxWidth(.82f).height(12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(fill))
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth(.55f).height(10.dp).clip(com.itos.coui.shape.CouiShape(5.dp)).background(fill))
+        Box(Modifier.fillMaxWidth(.55f).height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(fill))
     }
 }
 

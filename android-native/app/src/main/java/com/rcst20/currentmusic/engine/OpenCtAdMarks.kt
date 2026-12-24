@@ -32,7 +32,7 @@ internal fun CtAdMarkSheet(
                     style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
             }
             item {
-                CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
+                CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("自动跳过", style = CtTheme.typography.titleSmall)
@@ -44,7 +44,7 @@ internal fun CtAdMarkSheet(
                 }
             }
             item {
-                CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp), elevated = true) {
+                CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), elevated = true) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(if (start == null) "当前 ${ctClock(positionMs)}" else "起点 ${ctClock(start!!)} · 当前 ${ctClock(positionMs)}",
                             style = CtTheme.typography.bodyMedium)
@@ -53,7 +53,7 @@ internal fun CtAdMarkSheet(
                                 val from = start
                                 if (from == null) start = positionMs
                                 else if (positionMs > from + 1_000) { onAdd(from, positionMs); start = null }
-                            }, enabled = start == null || positionMs > start!! + 1_000, shape = com.itos.coui.shape.CouiShape(12.dp)) {
+                            }, enabled = start == null || positionMs > start!! + 1_000, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
                                 Text(if (start == null) "记录广告起点" else "记录终点并保存")
                             }
                             if (start != null) TextButton(onClick = { start = null }) { Text("取消") }
@@ -67,7 +67,7 @@ internal fun CtAdMarkSheet(
             }
             items(marks, key = { it.value("key").ifBlank { it.value("id") + it.optLong("startMs") } }) { mark ->
                 val key = mark.value("key").ifBlank { mark.value("id") }
-                CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(14.dp)) {
+                CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

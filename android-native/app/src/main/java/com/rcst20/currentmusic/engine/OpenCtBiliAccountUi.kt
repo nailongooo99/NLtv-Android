@@ -46,7 +46,7 @@ private fun CtBiliQrImage(content: String, modifier: Modifier = Modifier) {
         }
     }
     Box(
-        modifier.size(216.dp).clip(com.itos.coui.shape.CouiShape(16.dp)).background(Color.White).padding(10.dp),
+        modifier.size(216.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp),
         contentAlignment = Alignment.Center
     ) {
         val bmp = bitmap
@@ -193,13 +193,13 @@ internal fun CtBiliAccountSheet(
                         },
                         enabled = !actionBusy,
                         modifier = Modifier.weight(1f),
-                        shape = com.itos.coui.shape.CouiShape(14.dp)
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                     ) { Text(if (actionBusy) "刷新中…" else "刷新状态") }
                     OutlinedButton(
                         onClick = { confirmLogout = true },
                         enabled = !actionBusy,
                         modifier = Modifier.weight(1f),
-                        shape = com.itos.coui.shape.CouiShape(14.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = CtTheme.colorScheme.error)
                     ) { Text("退出本机账号") }
                 }
@@ -212,7 +212,7 @@ internal fun CtBiliAccountSheet(
                     },
                     enabled = state.owner > 0,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                    shape = com.itos.coui.shape.CouiShape(14.dp)
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                 ) {
                     Icon(painterResource(R.drawable.ic_login), null, Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
@@ -243,7 +243,7 @@ internal fun CtBiliAccountSheet(
                         FilledTonalButton(
                             onClick = { qrAttempt++ },
                             enabled = !qrLoading,
-                            shape = com.itos.coui.shape.CouiShape(12.dp)
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                         ) {
                             Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))

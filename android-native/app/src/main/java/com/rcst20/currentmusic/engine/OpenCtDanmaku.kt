@@ -467,7 +467,7 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
         else -> "全屏"
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
+        CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("不透明度", Modifier.weight(1f), style = CtTheme.typography.labelLarge)
@@ -526,7 +526,7 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
             }
         }
 
-        CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
+        CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("弹幕类型与样式", style = CtTheme.typography.labelLarge)
                 FlowRow(
@@ -670,7 +670,7 @@ internal fun CtDanmakuSheet(
                 }
             } else if (current != null && !matching) {
                 item {
-                    CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp), elevated = true) {
+                    CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), elevated = true) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(current.title.ifBlank { title }, style = CtTheme.typography.titleSmall,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -696,7 +696,7 @@ internal fun CtDanmakuSheet(
                     }
                 }
                 item {
-                    CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
+                    CtSurfaceCard(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("时间偏移 · ${"%+.1f".format(offset)} 秒", style = CtTheme.typography.labelLarge)
                             Slider(offset, { offset = it }, valueRange = -60f..60f, modifier = Modifier.fillMaxWidth())
@@ -713,9 +713,9 @@ internal fun CtDanmakuSheet(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = { onSave(current.copy(offsetMs = (offset * 1000).roundToInt().toLong())) },
-                            shape = com.itos.coui.shape.CouiShape(12.dp)) { Text("保存偏移") }
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) { Text("保存偏移") }
                         OutlinedButton(onClick = { matching = true; results = emptyList() },
-                            shape = com.itos.coui.shape.CouiShape(12.dp)) { Text("重新匹配") }
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) { Text("重新匹配") }
                     }
                 }
             } else {
@@ -725,7 +725,7 @@ internal fun CtDanmakuSheet(
                         CtTextField(query, { if (it.length <= 100) query = it }, title = "搜索 B 站视频 / 番剧",
                             singleLine = true, modifier = Modifier.weight(1f))
                         Button(onClick = { search() }, enabled = !loading && query.isNotBlank(),
-                            shape = com.itos.coui.shape.CouiShape(12.dp)) { Text("搜索") }
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) { Text("搜索") }
                     }
                 }
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -740,7 +740,7 @@ internal fun CtDanmakuSheet(
                                 catch (e: Exception) { error = e.message ?: "读取分 P 失败" }
                                 finally { loading = false }
                             }
-                        }, shape = com.itos.coui.shape.CouiShape(14.dp)) {
+                        }, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(row.title, style = CtTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val info = if (row.kind == "bangumi") listOf(row.typeName.ifBlank { "番剧" },
@@ -765,7 +765,7 @@ internal fun CtDanmakuSheet(
                         CtSurfaceCard(onClick = {
                             val row = selected
                             if (row != null) onSave(CtDanmakuMatch(part.id, row.title, part.title, part.page, (offset * 1000).roundToInt().toLong()))
-                        }, shape = com.itos.coui.shape.CouiShape(14.dp)) {
+                        }, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("P${part.page} · ${part.title}", style = CtTheme.typography.titleSmall)

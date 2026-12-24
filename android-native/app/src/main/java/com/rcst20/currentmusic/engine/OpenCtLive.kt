@@ -1,8 +1,10 @@
 package com.rcst20.currentmusic.engine
 
+import androidx.compose.foundation.layout.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.*
@@ -17,12 +19,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CtSourcesPage(tv: OpenCtViewModel) {
     val state by tv.state.collectAsStateWithLifecycle()
@@ -30,30 +31,35 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
     var retry by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var importOpen by rememberSaveable { mutableStateOf(false) }
-    var importText by rememberSaveable { mutableStateOf("") }
+    var paste by rememberSaveable { mutableStateOf(false) }
+    var text by rememberSaveable { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
-    val fileImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    var confirmAll by rememberSaveable { mutableStateOf(false) }
+    var removeVod by remember { mutableStateOf<JSONObject?>(null) }
+    var filter by rememberSaveable { mutableStateOf("") }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
-                val text = withContext(Dispatchers.IO) {
+                val raw = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        val output = java.io.ByteArrayOutputStream()
+                        val out = java.io.ByteArrayOutputStream()
                         val buffer = ByteArray(8192)
                         while (true) {
-                            val n = input.read(buffer); if (n < 0) break
-                            require(output.size() + n <= 4_000_000) { "导入文件过大" }
-                            output.write(buffer, 0, n)
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            out.write(buffer, 0, n)
+                            require(out.size() <= CtVodSources.MAX_IMPORT) { "源文件过大" }
                         }
-                        output.toString("UTF-8")
-                    } ?: error("无法读取文件")
+                        out.toString("UTF-8")
+                    } ?: error("无法读取源文件")
                 }
-                notice = "已添加 ${tv.importVod(text)} 个新来源（重复地址已跳过）"
+                notice = "已新增 ${tv.importVod(raw)} 个点播源（重复地址自动跳过）"
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { notice = e.message ?: "导入失败" }
         }
     }
     LaunchedEffect(retry) {
+        tv.refreshLocalSources()
         error = null
         try { tv.sources() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message }
     }
@@ -64,29 +70,22 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "header") {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("点播源管理", style = CtTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    Text("已启用 $enabledCount / ${state.sources.size} 个来源", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("已启用 $enabledCount / ${state.sources.size} 个来源", style = CtTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { confirmAll = true }, enabled = state.sources.isNotEmpty()) { Text("一键启用全部") }
+                    FilledTonalButton(onClick = { tv.testSources(state.sources) }, enabled = state.sources.isNotEmpty()) { Text("检测全部") }
+                    OutlinedButton(onClick = { text = ""; notice = null; paste = true }) { Text("粘贴点播源") }
+                    OutlinedButton(onClick = { importFile.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }) { Text("导入文件") }
                 }
-                FilledTonalButton(
-                    onClick = { tv.testSources(state.sources) },
-                    enabled = state.sources.isNotEmpty(),
-                    shape = com.itos.coui.shape.CouiShape(12.dp)
-                ) { Text("检测全部") }
+                CtTextField(filter, { filter = it.take(200) }, modifier = Modifier.fillMaxWidth(), placeholder = "筛选名称或接口地址", singleLine = true)
+                notice?.let { CtMessage(it) }
             }
-        }
-        item(key = "import") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { importOpen = true }, modifier = Modifier.weight(1f)) { Text("粘贴导入") }
-                FilledTonalButton(onClick = { fileImport.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Text("文件导入") }
-            }
-            notice?.let { CtMessage(it) }
         }
         item(key = "tip") {
             CtSurfaceCard {
                 Text(
-                    "连续失败 3 次会暂停搜索该源 10 分钟。补充预设默认关闭，可按需启用；自定义来源保存在本机。导入 JSON、Markdown 或“名称,地址”文本。",
+                    "连续失败 3 次会暂停搜索该源 10 分钟。预设扩展及成人标记源默认关闭；一键启用会开启所有来源，但不会关闭内容过滤。来源设置保存在本机。",
                     style = CtTheme.typography.bodySmall,
                     color = CtTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -95,7 +94,8 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
         }
         state.biliNotice?.let { notice -> item(key = "bili-notice") { CtMessage(notice) } }
         if (error != null) item(key = "error") { CtMessage(error!!, error = true) { retry++ } }
-        items(state.sources, key = { it.value("key") }) { source ->
+        items(state.sources.filter { filter.isBlank() || it.value("name").contains(filter, true) ||
+            it.value("url").contains(filter, true) || it.value("aliases").contains(filter, true) }, key = { it.value("key") }) { source ->
             val key = source.value("key")
             val health = state.sourceHealth[key]
             val quarantined = tv.quarantined(key)
@@ -104,7 +104,7 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                 quarantined -> "自动隔离中" to CtStatusTone.ERROR
                 health == null -> "尚未检测" to CtStatusTone.NEUTRAL
                 health.contains("失败") || health.contains("超时") || health.contains("异常") || health.contains("不可用") -> health to CtStatusTone.ERROR
-                health.contains("检测中") -> health to CtStatusTone.WARN
+                health.contains("检测中") || health.contains("等待检测") -> health to CtStatusTone.WARN
                 else -> health to CtStatusTone.OK
             }
             CtSurfaceCard {
@@ -119,9 +119,9 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                         )
                         Switch(tv.enabled(source), { tv.toggleSource(key) })
                     }
-                    if (source.value("url").isNotBlank()) Text(source.value("url"),
-                        style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (source.value("url").isNotBlank()) Text(source.value("url"), style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (source.optBoolean("isAdult")) Text("成人内容来源", color = CtTheme.colorScheme.error, style = CtTheme.typography.labelSmall)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CtStatusBadge(badgeText, badgeTone, modifier = Modifier.weight(1f, fill = false))
                         Spacer(Modifier.weight(1f))
@@ -130,28 +130,31 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                                 onClick = { tv.testSources(listOf(source)) },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) { Text("测速恢复") }
+                            if (source.optBoolean("custom")) TextButton(onClick = { removeVod = source }) { Text("删除") }
                         }
-                        if (source.optBoolean("custom")) TextButton(onClick = { tv.removeVod(key) }) { Text("删除") }
                     }
                 }
             }
         }
     }
-    if (importOpen) com.itos.coui.dialog.Dialog(
-        onDismissRequest = { importOpen = false }, title = "导入自定义点播源",
-        confirmAction = com.itos.coui.dialog.CouiDialogAction("导入", enabled = importText.isNotBlank(),
-            style = com.itos.coui.button.CouiButtonStyle.Primary, onClick = {
-                runCatching { tv.importVod(importText) }
-                    .onSuccess { notice = "已添加 $it 个新来源（重复地址已跳过）"; importText = ""; importOpen = false }
-                    .onFailure { notice = it.message ?: "导入失败" }
-            }),
-        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", { importOpen = false })
-    ) {
+    if (paste) CtDialog(onDismissRequest = { paste = false }, title = "导入自定义点播源",
+        confirmAction = CtDialogAction("导入", enabled = text.isNotBlank(), onClick = {
+            runCatching { tv.importVod(text) }
+                .onSuccess { notice = "已新增 $it 个点播源（重复地址自动跳过）"; paste = false }
+                .onFailure { notice = it.message }
+        }), dismissAction = CtDialogAction("取消", { paste = false })) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CtTextField(importText, { importText = it }, title = "接口地址 / JSON / 文本", maxLines = 8)
-            notice?.let { Text(it, style = CtTheme.typography.bodySmall) }
+            Text("支持 HTTP / HTTPS 接口、每行名称,地址、MacCMS / LibreTV JSON 与 TVBox 普通接口配置；不执行爬虫或脚本。HTTP 接口经现有 OpenCT HTTPS 代理访问。")
+            CtTextField(text, { if (it.length <= CtVodSources.MAX_IMPORT) text = it }, title = "接口地址或配置", minLines = 3, maxLines = 8)
+            notice?.let { Text(it, color = CtTheme.colorScheme.error) }
         }
     }
+    if (confirmAll) CtConfirm("启用全部点播来源？", "会同时启用成人标记来源及原先关闭的接口；内容过滤设置保持不变。", { confirmAll = false }) {
+        tv.enableAllSources(); confirmAll = false; notice = "已启用所有点播来源"
+    }
+    removeVod?.let { source -> CtConfirm("删除自定义点播源？", source.value("name"), { removeVod = null }) {
+        tv.removeVod(source.value("key")); removeVod = null
+    } }
 }
 
 @Composable
@@ -175,11 +178,14 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
     var removal by remember { mutableStateOf<JSONObject?>(null) }
     val sources = remember(state.revision) { tv.liveSources() }
     val source = sources.firstOrNull { it.value("id") == selected }
-    LaunchedEffect(source?.value("url"), retry) {
+    LaunchedEffect(sources) {
+        if (selected.isBlank() || sources.none { it.value("id") == selected }) selected = (sources.firstOrNull { it.value("url").startsWith("https://") } ?: sources.firstOrNull())?.value("id").orEmpty()
+    }
+    LaunchedEffect(selected, retry) {
         channels = emptyList(); group = ""; status = emptyMap(); error = null
         if (source != null) {
             busy = true
-            try { channels = tv.api.playlist(source.value("url")) }
+            try { channels = tv.loadLive(source.value("url")) }
             catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message }
             finally { busy = false }
         }
@@ -198,7 +204,8 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                     style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant
                 )
             }
-            FilledTonalButton(onClick = { add = true }, shape = com.itos.coui.shape.CouiShape(12.dp)) {
+            TextButton(onClick = { tv.restoreLivePresets() }) { Text("恢复预设") }
+            FilledTonalButton(onClick = { add = true }) {
                 Icon(painterResource(R.drawable.ic_add), null, Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("添加源")
@@ -208,7 +215,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
             Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 10.dp)) {
                 CtEmptyState(
                     R.drawable.ic_tv, "还没有直播源",
-                    "添加自己的 M3U 或 TXT 播放列表后即可分组浏览和播放。",
+                    "添加自己的 M3U 或 TXT 播放列表，或恢复预设。",
                     actionLabel = "添加 M3U 源"
                 ) { add = true }
             }
@@ -244,7 +251,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                 if (channels.isNotEmpty()) {
                     FilledTonalButton(
                         enabled = !probing && filtered.isNotEmpty(),
-                        shape = com.itos.coui.shape.CouiShape(12.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                         onClick = {
                             val urls = filtered.take(100).map { it.url }
                             scope.launch {
@@ -260,10 +267,10 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                     ) { Text(if (probing) "检测中…" else "检测频道 (${filtered.size.coerceAtMost(100)})") }
                 }
                 Spacer(Modifier.weight(1f))
-                if (!src.value("id").startsWith("preset-")) TextButton(
+                TextButton(
                     onClick = { removal = src },
                     colors = ButtonDefaults.textButtonColors(contentColor = CtTheme.colorScheme.error)
-                ) { Text("删除此源") }
+                ) { Text(if (src.optBoolean("preset")) "隐藏预设" else "删除此源") }
             }
         }
         LazyColumn(
@@ -282,7 +289,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(shape = com.itos.coui.shape.CouiShape(12.dp), color = CtTheme.colorScheme.secondaryContainer.copy(alpha = .75f)) {
+                        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), color = CtTheme.colorScheme.secondaryContainer.copy(alpha = .75f)) {
                             Icon(
                                 painterResource(R.drawable.ic_tv), null,
                                 Modifier.padding(10.dp).size(18.dp),
@@ -311,23 +318,22 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
             }
         }
     }
-    if (add) com.itos.coui.dialog.Dialog(
+    if (add) CtDialog(
         onDismissRequest = { add = false }, title = "添加直播源",
-        confirmAction = com.itos.coui.dialog.CouiDialogAction("添加", enabled = url.isNotBlank(),
-            style = com.itos.coui.button.CouiButtonStyle.Primary, onClick = {
+        confirmAction = CtDialogAction("添加", enabled = url.isNotBlank(), onClick = {
                 runCatching { tv.addLive(name, url) }.onSuccess { add = false; name = ""; url = ""; error = null }.onFailure { error = it.message }
             }),
-        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", { add = false })
+        dismissAction = CtDialogAction("取消", { add = false })
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CtTextField(name, { name = it }, title = "名称", singleLine = true)
-            CtTextField(url, { url = it }, title = "M3U / M3U8 地址", maxLines = 4)
+            CtTextField(url, { url = it }, title = "M3U / M3U8 / TXT 地址", maxLines = 4)
             error?.let { Text(it, color = CtTheme.colorScheme.error) }
         }
     }
     removal?.let { src ->
         CtConfirm("删除直播源？", ctSourceLabel(src.value("name")), { removal = null }) {
-            tv.remove("live", src.value("id")); selected = ""; removal = null
+            tv.removeLive(src); selected = ""; removal = null
         }
     }
 }

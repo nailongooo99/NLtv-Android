@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.rcst20.currentmusic.engine
 
 import androidx.compose.animation.animateColorAsState
@@ -5,14 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
-import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,10 +54,16 @@ internal fun CtFilterPill(
 internal fun CtTabs(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     if (labels.isEmpty()) return
     val index = labels.indexOf(selected).coerceAtLeast(0)
-    com.itos.coui.segmentbutton.SegmentedControl(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page),
-        labels = labels, selectedIndex = index, onSelected = { onSelect(labels[it]) }
-    )
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page)
+    ) {
+        labels.forEachIndexed { i, label ->
+            SegmentedButton(
+                selected = i == index, onClick = { onSelect(label) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, labels.size),
+                label = { Text(label, maxLines = 1) })
+        }
+    }
 
 }
 
@@ -68,8 +76,8 @@ internal fun CtRadioOptionRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     ListItem(
-        modifier = Modifier.couiButtonFeedback(interactionSource = interaction, list = true)
-            .selectable(selected = selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick),
+        modifier = Modifier
+            .selectable(selected = selected, interactionSource = interaction, indication = androidx.compose.material3.ripple(), role = Role.RadioButton, onClick = onClick),
         headlineContent = { Text(title) },
         supportingContent = if (subtitle != null) ({ Text(subtitle) }) else null,
         leadingContent = { RadioButton(selected = selected, onClick = null) }

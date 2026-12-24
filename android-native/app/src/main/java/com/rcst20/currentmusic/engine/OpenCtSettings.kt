@@ -52,7 +52,7 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
                     require(bytes.size <= 4_000_000) { "备份文件过大" }
                     bytes.toString(Charsets.UTF_8)
                 } ?: error("无法读取备份") }
-                if (tv.state.value.owner == owner) { status = "已导入 ${tv.store?.import(raw) ?: 0} 条记录"; tv.changed() }
+                if (tv.state.value.owner == owner) { status = "已导入 ${tv.store?.import(raw) ?: 0} 条记录"; tv.refreshLocalSources() }
             } catch (e: CancellationException) { throw e } catch (_: Exception) { status = "无法导入，请检查备份格式和文件大小" }
         }
     }
@@ -128,14 +128,13 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
     }
     if (showBiliAccount) CtBiliAccountSheet(tv, onDismiss = { showBiliAccount = false })
     if (showDanmakuSettings) CtDanmakuSettingsSheet(danmakuPrefs) { showDanmakuSettings = false }
-    if (importText) com.itos.coui.dialog.Dialog(
+    if (importText) CtDialog(
         onDismissRequest = { importText = false }, title = "导入 CurrentTV / OpenCT 数据",
-        confirmAction = com.itos.coui.dialog.CouiDialogAction("合并导入", enabled = text.isNotBlank(),
-            style = com.itos.coui.button.CouiButtonStyle.Primary, onClick = {
-                runCatching { tv.store?.import(text) }.onSuccess { status = "已导入 ${it ?: 0} 条记录"; tv.changed(); importText = false }
+        confirmAction = CtDialogAction("合并导入", enabled = text.isNotBlank(), onClick = {
+                runCatching { tv.store?.import(text) }.onSuccess { status = "已导入 ${it ?: 0} 条记录"; tv.refreshLocalSources(); importText = false }
                     .onFailure { status = "备份格式无效，请检查 JSON 内容" }
             }),
-        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", { importText = false })
+        dismissAction = CtDialogAction("取消", { importText = false })
     ) {
         Column {
             Text("与本机数据合并，观看历史保留最近播放记录。")

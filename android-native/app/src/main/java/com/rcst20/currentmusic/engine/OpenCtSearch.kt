@@ -3,7 +3,7 @@ package com.rcst20.currentmusic.engine
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -173,8 +173,8 @@ internal fun CtSearchPage(
                                             val rankColor = if (rank == 1) CtTheme.colorScheme.tertiary else CtTheme.colorScheme.onSurfaceVariant
                                             Row(
                                                 Modifier.weight(1f)
-                                                    .engineFocusRing(com.itos.coui.shape.CouiShape(10.dp))
-                                                    .clip(com.itos.coui.shape.CouiShape(10.dp))
+                                                    .engineFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                                                     .clickable { submit(title) }
                                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -211,7 +211,7 @@ internal fun CtSearchPage(
                                 if (idx > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = CtTheme.colorScheme.outlineVariant.copy(alpha = .35f))
                                 Row(
                                     Modifier.fillMaxWidth()
-                                        .engineFocusRing(com.itos.coui.shape.CouiShape(10.dp))
+                                        .engineFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                                         .clickable { submit(title) }
                                         .padding(horizontal = 14.dp, vertical = 11.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -219,7 +219,7 @@ internal fun CtSearchPage(
                                 ) {
                                     Icon(painterResource(R.drawable.ic_search), null, Modifier.size(15.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
                                     Text(title, style = CtTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    Surface(shape = com.itos.coui.shape.CouiShape(6.dp), color = CtTheme.colorScheme.surfaceContainerHigh) {
+                                    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp), color = CtTheme.colorScheme.surfaceContainerHigh) {
                                         Text(origin, style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
                                     }
                                 }

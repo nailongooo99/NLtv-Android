@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import com.itos.coui.backdrop.couiBackdrop
-import com.itos.coui.backdrop.rememberCouiBackdrop
-import com.itos.coui.topappbar.TopAppBarSurface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,7 +87,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 1200f
         }
     }
-    val posterShape = com.itos.coui.shape.CouiShape(CtDimens.HeroRadius)
+    val posterShape = androidx.compose.foundation.shape.RoundedCornerShape(CtDimens.HeroRadius)
 
     val heroBlock: @Composable (Boolean) -> Unit = { applyParallax ->
         Box(Modifier.fillMaxWidth().clipToBounds()) {
@@ -139,7 +136,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                             tags.forEach { label ->
                                 Surface(
                                     color = CtTheme.colorScheme.surfaceContainerHigh.copy(alpha = .85f),
-                                    shape = com.itos.coui.shape.CouiShape(8.dp)
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
                                         label, style = CtTheme.typography.labelSmall,
@@ -225,13 +222,11 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
         }
     }
 
-    val topBackdrop = rememberCouiBackdrop()
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
-            val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
-            Box(Modifier.fillMaxSize().couiBackdrop(topBackdrop)) {
             if (wideSplit) {
+                val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
                 Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier
@@ -463,10 +458,8 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 }
             }
 
-            }
             // Floating translucent back pill + sticky title capsule over full-bleed hero.
             val backInteraction = remember { MutableInteractionSource() }
-            TopAppBarSurface(backdrop = topBackdrop, useCouiBlur = false) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -492,8 +485,6 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                         )
                     }
                 }
-            }
-
             }
 
             // Quick-play action surface appears only after scrolling past the hero CTA in portrait.

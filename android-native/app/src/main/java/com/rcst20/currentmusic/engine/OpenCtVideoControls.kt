@@ -14,7 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +34,7 @@ import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.state.rememberPlaybackSpeedState
 import kotlinx.coroutines.delay
 
-/** OpenCT video surface driven by the Media3 content frame with native COUI controls. */
+/** OpenCT video surface driven by the Media3 content frame with Material 3 controls. */
 @Composable
 internal fun OpenCtVideoStage(
     player: MediaController?, pip: Boolean, fullscreen: Boolean, isLive: Boolean,
@@ -207,7 +207,7 @@ internal fun OpenCtVideoStage(
             danmakuError?.let { message ->
                 Text(message, color = Color.White, style = CtTheme.typography.bodySmall,
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
-                        .background(Color.Black.copy(alpha = .55f), com.itos.coui.shape.CouiShape(8.dp))
+                        .background(Color.Black.copy(alpha = .55f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp))
             }
             AnimatedVisibility(
@@ -217,7 +217,7 @@ internal fun OpenCtVideoStage(
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = if (fullscreen) 64.dp else 14.dp)
             ) {
                 Surface(color = Color.Black.copy(alpha = .68f), contentColor = Color.White,
-                    shape = com.itos.coui.shape.CouiCapsuleShape) {
+                    shape = androidx.compose.foundation.shape.CircleShape) {
                     Text("2× 快进中", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = CtTheme.typography.labelLarge)
                 }
@@ -238,7 +238,7 @@ private fun CtStageActionPill(label: String, active: Boolean = false, onClick: (
         onClick = onClick,
         interactionSource = interaction,
         modifier = Modifier.engineFocusRing(CircleShape),
-        shape = com.itos.coui.shape.CouiCapsuleShape,
+        shape = androidx.compose.foundation.shape.CircleShape,
         color = if (active) Color.White.copy(alpha = .26f) else Color.White.copy(alpha = .13f),
         contentColor = Color.White
     ) {
@@ -253,7 +253,7 @@ private fun CtStageActionPill(label: String, active: Boolean = false, onClick: (
 }
 
 
-/** Media3 supplies player state and commands; COUI supplies seek and action visuals. */
+/** Media3 supplies player state and commands; Material 3 supplies seek and action visuals. */
 @Composable
 private fun CtPlaybackTransport(player: Player?, isLive: Boolean, onInteraction: () -> Unit) {
     var revision by remember(player) { mutableIntStateOf(0) }
@@ -280,7 +280,7 @@ private fun CtPlaybackTransport(player: Player?, isLive: Boolean, onInteraction:
     val canSeek = !isLive && duration > 0 && player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        com.itos.coui.button.Button(onClick = {
+        Button(onClick = {
             onInteraction()
             player?.let { if (playing) it.pause() else {
                 if (it.playbackState == Player.STATE_ENDED && it.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) it.seekTo(0L)
@@ -292,10 +292,21 @@ private fun CtPlaybackTransport(player: Player?, isLive: Boolean, onInteraction:
         if (canSeek) {
             val total = duration
             val percent = (position.toDouble() / total).toFloat().coerceIn(0f, 1f)
-            com.itos.coui.progressbar.ProgressBar(modifier = Modifier.weight(1f), progress = percent,
-                playing = playing, bufferedProgress = (buffered.toDouble() / total).toFloat().coerceIn(0f, 1f),
-                onSeek = { fraction -> onInteraction(); player?.seekTo((fraction * total).toLong().coerceIn(0L, total)) },
-                elapsedText = { ctTime((it * total / 1000).toLong()) }, durationText = ctTime(total / 1000))
+            var pending by remember(player) { mutableStateOf<Float?>(null) }
+            Column(Modifier.weight(1f)) {
+                Slider(value = pending ?: percent, onValueChange = { pending = it; onInteraction() },
+                    onValueChangeFinished = {
+                        pending?.let { player?.seekTo((it * total).toLong().coerceIn(0L, total)) }
+                        pending = null
+                    })
+                if (buffered > position) LinearProgressIndicator(
+                    progress = { (buffered.toDouble() / total).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(2.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(ctTime(((pending ?: percent) * total / 1000).toLong()), style = CtTheme.typography.labelSmall)
+                    Text(ctTime(total / 1000), style = CtTheme.typography.labelSmall)
+                }
+            }
         } else {
             Text(if (isLive) "直播" else ctTime(position / 1000), style = CtTheme.typography.labelSmall)
             Spacer(Modifier.weight(1f))
@@ -320,11 +331,9 @@ private fun CtPlaybackSpeedButton(player: Player?) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("播放速度", style = CtTheme.typography.titleLarge)
             listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f, 3f).forEach { value ->
-                com.itos.coui.layout.Item(onClick = {
+                CtRadioOptionRow("${value}×", selected = speed == value, onClick = {
                     if (player?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == true) player.setPlaybackSpeed(value)
                     show = false
-                }, title = { Text("${value}×") }, trailing = {
-                    com.itos.coui.radiobutton.RadioButton(selected = speed == value)
                 })
             }
         }

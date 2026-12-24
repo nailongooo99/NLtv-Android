@@ -11,13 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import com.itos.coui.backdrop.couiBackdrop
-import com.itos.coui.backdrop.rememberCouiBackdrop
-import com.itos.coui.topappbar.TopAppBarSurface
-import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,7 +72,7 @@ internal fun CtCatalogDetailPage(
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 1200f
         }
     }
-    val posterShape = com.itos.coui.shape.CouiShape(CtDimens.HeroRadius)
+    val posterShape = androidx.compose.foundation.shape.RoundedCornerShape(CtDimens.HeroRadius)
 
     val heroBlock: @Composable (Boolean) -> Unit = { applyParallax ->
         Box(Modifier.fillMaxWidth().clipToBounds()) {
@@ -136,13 +132,11 @@ internal fun CtCatalogDetailPage(
         }
     }
 
-    val topBackdrop = rememberCouiBackdrop()
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
-            val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
-            Box(Modifier.fillMaxSize().couiBackdrop(topBackdrop)) {
             if (wideSplit) {
+                val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
                 Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier
@@ -256,10 +250,8 @@ internal fun CtCatalogDetailPage(
                 }
             }
 
-            }
             val backInteraction = remember { MutableInteractionSource() }
             val searchInteraction = remember { MutableInteractionSource() }
-            TopAppBarSurface(backdrop = topBackdrop, useCouiBlur = false) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -292,8 +284,8 @@ internal fun CtCatalogDetailPage(
                         .engineFocusRing(CircleShape)
                         
                         .clip(CircleShape)
-                        .couiButtonFeedback(interactionSource = searchInteraction)
-                        .clickable(interactionSource = searchInteraction, indication = null, role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
+                        
+                        .clickable(interactionSource = searchInteraction, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
                     shape = CircleShape
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -302,7 +294,6 @@ internal fun CtCatalogDetailPage(
                 }
             }
 
-            }
             AnimatedVisibility(
                 visible = !wideSplit && showFloatingCta && available.isNotEmpty(),
                 enter = EngineMotion.floatingBarEnter(reduced),
@@ -336,7 +327,7 @@ internal fun CtCatalogDetailPage(
 
 @Composable
 internal fun CtSourceResultRow(video: CtVideo, onClick: () -> Unit) {
-    CtSurfaceCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = com.itos.coui.shape.CouiShape(18.dp)) {
+    CtSurfaceCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

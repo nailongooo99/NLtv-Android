@@ -1,15 +1,15 @@
 # NLtv（Android 原生影视客户端）
 
-本项目使用 Kotlin、Jetpack Compose COUI-Kit 与 AndroidX Media3。
+本项目使用 Kotlin、Jetpack Compose Material 3 与 AndroidX Media3。
 仅包含 OpenCT 影视功能；不需要 Current 账号，不访问 Current 登录/同步/应用更新接口。
 本机收藏、播放进度、搜索历史、广告标记、直播源、设置及 JSON 手动备份继续支持。
 公开影片目录、影视服务 API 和独立的 B 站本机登录/播放仍需要网络，遵循来源许可及地区、会员和 DRM 限制。
 旧 Current 账号下的本机数据不自动合并，请在升级前由旧版导出 JSON，然后在 NLtv 的设置中导入。
 
 ## 构建
-请使用 Android Studio 打开本目录，保留原项目的 AGP、Kotlin、Compose BOM 和 Gradle Wrapper；COUI 原生模块使用参考包指定的 Compose 依赖以及 SDK 37.2。
-最低 SDK 33（Android 13），目标 SDK 36，编译 SDK 37.2（COUI-Kit 要求）。
-使用 COUI-Kit 固定日夜配色；Android 14 及以上采用原生玻璃底栏，Android 13 采用 COUI 胶囊按钮导航；支持宽屏导航栏及横屏、画中画（设备具备能力时）。
+请使用 Android Studio 打开本目录，保留原项目的 AGP、Kotlin、Compose BOM 和 Gradle Wrapper；Material 3 版本由现有 Compose BOM 管理。
+最低 SDK 33（Android 13），目标 SDK 36，编译 SDK 37.2（沿用原项目）。
+采用 Material 3 动态色和浅/深色主题、底部 NavigationBar 与宽屏 NavigationRail，组件使用 Material 3；支持横屏、画中画（设备具备能力时）。
 应用 ID 保持原样。Release 不配置任何签名密钥，生成未签名 APK。
 
 ```bash
@@ -39,13 +39,17 @@ APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，反混淆�
 
 注：仓库其他 Web、旧版 WebView、Windows、服务端与历史文档保留原状，非本次原生 NLtv 发布目标。
 
-## 本次 COUI-Kit 迁移与观看历史
-- 内置上传的 COUI-Kit 17.0.3-alpha2 原生组件模块（MPL-2.0），不接入可选 Material3 兼容模块。应用 Compose 控件使用 COUI 组件、色板、字体、轮廓和反馈。
-- Android 13（API 33）为最低版本；保留 applicationId、versionCode、versionName、目标 SDK 和未签名 Release 策略。
-- 旧观看历史自动按规范化影片名称合并；明确发行年份不同的同名影片保持独立；备份导入保留最近一次播放的进度。收藏、广告标记、直播来源和搜索历史仍采用原格式。
-- 静态检查：COUI 原生模块 183 个源码/资源文件逐字节一致；原生目标之外（除 Android CI）635 个原有文件逐字节一致；应用 XML、drawable 资源和组件命名参数扫描通过。
-- 实际尝试 Gradle Wrapper 下载原 Gradle 9.3.1，环境返回 Network is unreachable；无 Android SDK/模拟器。未进入 Kotlin 编译、JVM 单测、R8 或真实设备验证。不得视为已验证 APK。
-- 新增观看历史 JVM 测试，GitHub Actions 先运行单元测试再构建并检查 R8 Release；实际成功后才会提供未签名 APK。
+## 本次 Material 3 与点播 / 直播源整合
+
+- 首页与我的均新增“影视点播”入口，点播按来源选择、搜索和翻页。
+- TVBox（23 个地址）、源合集-a（41 条）、源合集-b（127 条）、源合集-c（73 条）、ck_tv（50 条）共 314 条原始点播接口记录，去重后 164 个不同地址；原始记录、别名及来源保存在 `app/src/main/assets/vod_sources.json`。不同域名、路径、协议和查询参数均独立保留。
+- TVBox 23 个地址默认开启；其他扩展与明确标记成人的来源默认关闭，避免首次全网并发。源管理可一键全部启用（确认后），独立切换、测速、恢复隔离、搜索与删除自定义源。既有成人内容过滤设置始终独立生效。
+- 自定义点播支持单个 HTTP(S) 地址、每行“名称,地址”、URL 数组、MacCMS/LibreTV 的 `sources` / `api_site`、TVBox 普通接口 `sites` / `baseUrls`；支持 SAF 文件选择与粘贴 JSON/TXT。可导入上限 2 MB、500 个自定义地址。不执行远程 JAR、JS 爬虫或加密配置。
+- 兼容 MacCMS JSON、传统 XML、查询参数和播放线路，优先使用可直接播放的 HLS / MP4 / DASH 等媒体地址，避免将网页解析器当成播放器流。HTTPS 直接访问，历史 HTTP 接口使用原有 OpenCT HTTPS 代理；不关闭证书校验或全局明文网络限制。
+- 4 个预设直播地址；M3U / TVBox TXT 解析支持分组与同名多线路，预设可隐藏和恢复。
+- 保留原应用 ID、版本号、Android 13 起步、目标 SDK 36、SDK 37.2、未签名 R8 Full Release。原有收藏、观看进度和 OpenCT/B 站逻辑继续保留。旧 COUI 参考模块保留在源码树中，但不进入 Gradle 构建，不在应用运行时加载。
+- 资源地址由你提供的参考文件整理，可能已失效或存在地域、鉴权、版权限制。非 MacCMS 专有协议或特殊防盗链不能仅凭离线源码保证可用，请使用有授权的媒体内容。
+- 新增 JVM 回归测试 `CtVodSourcesTest`，覆盖源导入、地址去重、JSON / XML、播放线路及直播格式、HTTPS MockWebServer 请求和内容筛选。当前工作环境无法下载 Gradle 9.3.1、缺少 Android SDK / 模拟器，因此尚未完成 Kotlin 编译、JVM 测试执行、R8 或真机验证。请在 GitHub Actions 或 Android Studio 完成构建并测试后再发布。
 
 ## R8 Full 未签名生产工作流（修订版）
 

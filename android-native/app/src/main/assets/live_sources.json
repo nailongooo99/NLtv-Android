@@ -1,0 +1,26 @@
+[
+  {
+    "id": "preset_tvbox_0",
+    "name": "TVBox 直播（TXT）",
+    "url": "http://20.205.10.127:8787/tvbox/result.txt",
+    "preset": true
+  },
+  {
+    "id": "preset_tvbox_1",
+    "name": "TVBox 直播（M3U）",
+    "url": "https://tv.iill.top/m3u/Gather",
+    "preset": true
+  },
+  {
+    "name": "国内电视 · IPTV-org",
+    "url": "https://iptv-org.github.io/iptv/countries/cn.m3u",
+    "id": "preset_collection_a_0",
+    "preset": true
+  },
+  {
+    "name": "港澳台及海外 · YueChan",
+    "url": "https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u",
+    "id": "preset_collection_a_1",
+    "preset": true
+  }
+]

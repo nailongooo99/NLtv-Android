@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -17,7 +19,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import com.itos.coui.shape.CouiCapsuleShape as CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -92,6 +94,7 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
     }
     val back: () -> Unit = { if (selected != null) details = details.dropLast(1) else route = "" }
     LaunchedEffect(tv) {
+        tv.refreshLocalSources()
         try { tv.sources() } catch (e: CancellationException) { throw e }
         catch (e: Exception) { tv.message(e.message) }
     }
@@ -117,7 +120,7 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
             } else {
                 val density = LocalDensity.current
                 val keyboard = WindowInsets.ime.getBottom(density) > 0
-                val showNavigation = route != "search" && !keyboard
+                val showNavigation = route.isBlank() && !keyboard
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val wide = maxWidth >= 840.dp
                     Scaffold(
@@ -125,13 +128,16 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                         topBar = {
                             TopAppBar(
                                 title = { Text(when (route) {
-                                    "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "影视点播"
+                                    "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "点播"
                                     "history" -> "观看历史"; "settings" -> "设置"; else -> "NLtv"
                                 }) },
                                 navigationIcon = { if (route.isNotBlank()) IconButton(onClick = back) {
                                     Icon(painterResource(R.drawable.ic_back), "返回")
                                 } },
                                 actions = {
+                                    if (route != "search") IconButton(onClick = { search("") }) {
+                                        Icon(painterResource(R.drawable.ic_search), "搜索影视")
+                                    }
                                     if (route != "settings") IconButton(onClick = { route = "settings" }) {
                                         Icon(painterResource(R.drawable.ic_settings), "设置")
                                     }
@@ -139,26 +145,26 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                             )
                         },
                         bottomBar = {
-                            if (showNavigation && !wide) CtBottomNavigation(tab, onSearch = { search("") }) { tab = it; route = "" }
+                            if (showNavigation && !wide) CtBottomNavigation(tab) { tab = it }
                         }
                     ) { padding ->
                         Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                            if (showNavigation && wide) CtWideNavigation(tab, onSearch = { search("") }) { tab = it; route = "" }
+                            if (showNavigation && wide) CtWideNavigation(tab) { tab = it }
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 CompositionLocalProvider(LocalShellPadding provides PaddingValues(0.dp)) {
                                     when (route) {
                                         "search" -> CtSearchPage(tv, open, sources = { route = "sources" }, subject = searchSubject, clearSubject = clearSearchSubject)
                                         "sources" -> CtSourcesPage(tv)
-                                        "vod" -> CtVodPage(tv, open, sources = { route = "sources" })
+                                        "vod" -> CtVodPage(tv, open, onSources = { route = "sources" })
                                         "live" -> CtLivePage(tv)
                                         "history" -> CtHistoryPage(tv, open)
                                         "settings" -> CtSettingsPage(tv, appearance, sources = { route = "sources" }, history = { route = "history" })
                                         else -> saved.SaveableStateProvider(tab.name) {
                                             when (tab) {
-                                                CtTab.HOME -> CtHomePage(tv, open, live = { route = "live" }, sources = { route = "vod" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
+                                                CtTab.HOME -> CtHomePage(tv, open, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
                                                 CtTab.DISCOVER -> CtDiscoverPage(tv, open)
                                                 CtTab.FAVORITES -> CtFavoritesPage(tv, open)
-                                                CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
+                                                CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
                                             }
                                         }
                                     }
@@ -185,7 +191,7 @@ internal fun CtBody(content: @Composable ColumnScope.() -> Unit) {
 internal fun CtMessage(text: String, error: Boolean = false, retry: (() -> Unit)? = null) {
     val colors = CtTheme.colorScheme
     Surface(
-        shape = com.itos.coui.shape.CouiShape(18.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         color = if (error) colors.errorContainer else colors.surfaceContainerLow,
         contentColor = if (error) colors.onErrorContainer else colors.onSurface
     ) {
@@ -251,8 +257,8 @@ private fun CtContinueCard(video: CtVideo, progress: JSONObject, onClick: () -> 
     val duration = progress.optLong("duration")
     val position = progress.optLong("position")
     val ratio = if (duration > 0) (position.toDouble() / duration.toDouble()).toFloat().coerceIn(0f, 1f) else 0f
-    val posterShape = com.itos.coui.shape.CouiShape(12.dp)
-    CtSurfaceCard(modifier = Modifier.width(248.dp), onClick = onClick, shape = com.itos.coui.shape.CouiShape(18.dp)) {
+    val posterShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    CtSurfaceCard(modifier = Modifier.width(248.dp), onClick = onClick, shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.width(62.dp).height(92.dp)
@@ -301,15 +307,16 @@ private fun CtContinueCard(video: CtVideo, progress: JSONObject, onClick: () -> 
 @Composable
 private fun CtHomePage(
     tv: OpenCtViewModel, open: (CtVideo) -> Unit,
-    live: () -> Unit, sources: () -> Unit, history: () -> Unit, discover: () -> Unit
+    vod: () -> Unit, live: () -> Unit, sources: () -> Unit, history: () -> Unit, discover: () -> Unit
 ) {
     val state by tv.state.collectAsStateWithLifecycle()
     val store = tv.store
     val recent = remember(state.revision) { store?.map("watch").orEmpty().take(10) }
     val entries = listOf(
+        Triple(R.drawable.ic_play, "影视点播", vod),
         Triple(R.drawable.ic_explore, "发现榜单", discover),
         Triple(R.drawable.ic_tv, "电视直播", live),
-        Triple(R.drawable.ic_chart, "影视点播", sources),
+        Triple(R.drawable.ic_chart, "点播源", sources),
         Triple(R.drawable.ic_clock, "观看历史", history)
     )
     var hotData by remember { mutableStateOf<List<JSONObject>?>(null) }
@@ -421,7 +428,7 @@ private fun CtHomePage(
 
 @Composable
 internal fun CtVideoRow(video: CtVideo, progress: JSONObject? = null, click: () -> Unit, remove: (() -> Unit)? = null) {
-    val posterShape = com.itos.coui.shape.CouiShape(10.dp)
+    val posterShape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
     CtSurfaceCard(onClick = click, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(12.dp),
@@ -580,7 +587,7 @@ private fun CtHistoryPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
 }
 
 @Composable
-private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, live: () -> Unit, sources: () -> Unit, settings: () -> Unit) {
+private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, vod: () -> Unit, live: () -> Unit, sources: () -> Unit, settings: () -> Unit) {
     val state by tv.state.collectAsStateWithLifecycle()
     val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().size }
     val watched = remember(state.revision) { tv.store?.map("watch").orEmpty().size }
@@ -596,7 +603,9 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, live: () -> Uni
             CtSettingsGroup("常用功能") {
                 CtSettingsRow("观看历史", "继续观看并管理播放进度", R.drawable.ic_clock, onClick = history)
                 CtSettingsDivider()
-                CtSettingsRow("电视直播", "管理自定义 M3U 源和频道", R.drawable.ic_tv, onClick = live)
+                CtSettingsRow("影视点播", "按来源浏览和搜索影片", R.drawable.ic_play, onClick = vod)
+                CtSettingsDivider()
+                CtSettingsRow("电视直播", "管理预设及自定义直播源", R.drawable.ic_tv, onClick = live)
                 CtSettingsDivider()
                 CtSettingsRow("点播源管理", "启用来源、测速与恢复隔离源", R.drawable.ic_chart, onClick = sources)
                 CtSettingsDivider()
@@ -608,11 +617,10 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, live: () -> Uni
 
 @Composable
 internal fun CtConfirm(title: String, description: String, dismiss: () -> Unit, confirm: () -> Unit) {
-    com.itos.coui.dialog.Dialog(
+    CtDialog(
         onDismissRequest = dismiss, title = title, message = description,
-        confirmAction = com.itos.coui.dialog.CouiDialogAction("确认", confirm,
-            style = com.itos.coui.button.CouiButtonStyle.Primary),
-        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", dismiss)
+        confirmAction = CtDialogAction("确认", confirm),
+        dismissAction = CtDialogAction("取消", dismiss)
     )
 }
 
@@ -622,48 +630,27 @@ internal fun ctTime(seconds: Long): String {
 }
 
 
-/** Flat COUI navigation without a shared card; search is an independent accessory. */
+/** Material 3 navigation adapts from bottom bar to rail on expanded windows. */
 @Composable
-private fun CtBottomNavigation(tab: CtTab, onSearch: () -> Unit, onSelected: (CtTab) -> Unit) {
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center) {
-        Row(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            CtTab.entries.forEach { destination ->
-                CtNavItem(destination, tab == destination, Modifier.weight(1f)) { onSelected(destination) }
-            }
-            FilledTonalIconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_search), "搜索影视")
-            }
-        }
-    }
-}
-
-@Composable
-private fun CtWideNavigation(tab: CtTab, onSearch: () -> Unit, onSelected: (CtTab) -> Unit) {
-    Column(Modifier.width(96.dp).fillMaxHeight().background(CtTheme.colorScheme.background)
-        .padding(horizontal = 8.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
+private fun CtBottomNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
+    androidx.compose.material3.NavigationBar {
         CtTab.entries.forEach { destination ->
-            CtNavItem(destination, tab == destination, Modifier.fillMaxWidth()) { onSelected(destination) }
-        }
-        Spacer(Modifier.weight(1f))
-        FilledTonalIconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_search), "搜索影视")
+            NavigationBarItem(selected = tab == destination,
+                onClick = { onSelected(destination) },
+                icon = { Icon(painterResource(destination.icon), null) },
+                label = { Text(destination.label) })
         }
     }
 }
 
 @Composable
-private fun CtNavItem(destination: CtTab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val colors = if (selected) com.itos.coui.button.CouiButtonDefaults.secondaryColors().copy(
-        surface = CtTheme.colorScheme.primaryContainer, content = CtTheme.colorScheme.primary)
-        else com.itos.coui.button.CouiButtonDefaults.transparentColors()
-    com.itos.coui.button.Button(modifier = modifier, onClick = onClick, colors = colors,
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Icon(painterResource(destination.icon), null)
-            Text(destination.label, style = CtTheme.typography.labelSmall, maxLines = 1)
+private fun CtWideNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
+    androidx.compose.material3.NavigationRail {
+        CtTab.entries.forEach { destination ->
+            NavigationRailItem(selected = tab == destination,
+                onClick = { onSelected(destination) },
+                icon = { Icon(painterResource(destination.icon), null) },
+                label = { Text(destination.label) })
         }
     }
 }

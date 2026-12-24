@@ -50,14 +50,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 internal val LocalReducedMotion = staticCompositionLocalOf { false }
 
 internal object EngineMotion {
-    const val MotionRate = 0.8f
-    const val DurationTab = 380
-    const val DurationStandard = 420
-    const val DurationSpatial = 460
+    const val MotionRate = 1f
+    const val DurationTab = 250
+    const val DurationStandard = 300
+    const val DurationSpatial = 400
     const val DurationLong = 500
 
-    /** Smooth deceleration curve matching cubic-bezier(0.16, 1, 0.3, 1). */
-    val SmoothDecelEasing: Easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+    /** Material 3 emphasized deceleration curve. */
+    val SmoothDecelEasing: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     fun <T> decelTween(
         durationMs: Int = DurationStandard,
@@ -158,7 +158,7 @@ internal fun rememberReducedMotion(): Boolean {
 /** Visible two-layer keyboard/D-pad focus ring that does not alter touch layout or focus order. */
 @Composable
 internal fun Modifier.engineFocusRing(
-    shape: Shape = com.itos.coui.shape.CouiShape(14.dp),
+    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
     focused: Boolean? = null,
     ringColor: Color = CtTheme.colorScheme.primary
 ): Modifier {

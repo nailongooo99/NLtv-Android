@@ -10,6 +10,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
@@ -29,30 +31,6 @@ internal data class CtState(
 
 internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     val api = OpenCtApi()
-    private val presetVod by lazy { CtSourceCatalog.preset(app, "nltv-vod-sources.json") }
-    val presetLive by lazy { CtSourceCatalog.preset(app, "nltv-live-sources.json") }
-    private var gatewaySources: List<JSONObject> = emptyList()
-    private var gatewayLoadedAt: Long = 0L
-    private fun localVod(): List<JSONObject> = presetVod + store?.map("customVod").orEmpty()
-    private fun allVod(): List<JSONObject> = CtSourceCatalog.merge(gatewaySources, localVod())
-    fun liveSources(): List<JSONObject> = (store?.map("live").orEmpty() + presetLive).distinctBy { it.value("url") }
-    fun importVod(raw: String): Int {
-        val rows = CtSourceCatalog.parse(raw)
-        val s = store ?: return 0
-        val known = allVod().mapNotNull { CtSourceCatalog.canonical(it.value("url")) }.toMutableSet()
-        var count = 0
-        rows.forEach { row ->
-            val url = CtSourceCatalog.canonical(row.value("url")) ?: return@forEach
-            if (known.add(url)) { s.put("customVod", row.value("key"), row); count++ }
-        }
-        _state.update { it.copy(sources = allVod()) }; changed()
-        return count
-    }
-    fun removeVod(key: String) {
-        store?.put("customVod", key, null)
-        _state.update { it.copy(sources = allVod()) }; changed()
-    }
-
     val bili = OpenCtBiliApi.shared
     val metadata = OpenCtMetadata()
     private val _biliPlayback = MutableStateFlow<Map<Long, CtBiliPlayInfo>>(emptyMap())
@@ -208,7 +186,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         biliAccountStore = OpenCtBiliAccountStore(app, owner)
         reloadLocalBiliAccountFromVault()
     }
-    fun changed() { _state.update { it.copy(revision = it.revision + 1, sources = allVod()) } }
+    fun changed() { _state.update { it.copy(revision = it.revision + 1) } }
     fun message(value: String?) { _state.update { it.copy(message = value) } }
     fun setting(name: String, default: Boolean) = store?.setting(name, default) ?: default
     fun setSetting(name: String, value: Boolean) { store?.setSetting(name, value); if (name == "autoplayNext") videoAutoplay?.invoke(value); changed() }
@@ -239,55 +217,186 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
             .put("position", position / 1000).put("duration", duration.coerceAtLeast(0) / 1000))
         changed()
     }
-    suspend fun sources(): List<JSONObject> {
-        if (gatewayLoadedAt > 0 && System.currentTimeMillis() - gatewayLoadedAt < 60_000L) return allVod()
-        if (gatewaySources.isNotEmpty()) return allVod()
-        val gen = generation
-        var biliNotice: String? = null
-        val sources = coroutineScope {
-            val catalog = async {
-                try { withTimeout(15_000) {
-                    val caps = bili.capabilities()
-                    caps.optBoolean("catalog", false)
-                } }
-                catch (e: TimeoutCancellationException) { biliNotice = "B 站目录连接超时，请稍后重试"; false }
-                catch (e: CancellationException) { throw e }
-                catch (_: Exception) { biliNotice = "B 站目录暂时不可用"; false }
-            }
-            val remote = try { api.call("/api/status").optJSONArray("defaultSources")?.objects().orEmpty() }
-                catch (e: CancellationException) { throw e }
-                catch (_: Exception) { emptyList() }
-            val available = catalog.await()
-            if (!available && biliNotice == null) biliNotice = "B 站目录尚未启用"
-            (remote + if (available) listOf(json("key" to CT_BILI_SOURCE, "name" to "哔哩哔哩",
-                "sourceName" to "哔哩哔哩", "description" to "番剧目录 · 本机直连", "url" to "")) else emptyList())
-                .distinctBy { it.value("key") }
+    val vod = CtVodClient()
+    private val builtInVod by lazy { CtVodSources.builtIn(getApplication<Application>()) }
+    private val builtInLive by lazy { CtVodSources.live(getApplication<Application>()) }
+    private val sourceLock = Mutex()
+    private var remoteSources = emptyList<JSONObject>()
+    private var remoteAttempt = 0L
+
+    /** Merge by canonical endpoint, retaining existing remote keys for saved history and favorites. */
+    private fun mergedSources(): List<JSONObject> {
+        val local = (builtInVod + store?.map("customVod").orEmpty())
+            .distinctBy { CtVodSources.canonical(it.value("url")) }
+        val localByUrl = local.associateBy { CtVodSources.canonical(it.value("url")) }
+        val remote = remoteSources.map { old ->
+            localByUrl[CtVodSources.canonical(old.value("url"))]?.let { bundled ->
+                JSONObject(bundled.toString()).put("key", old.value("key"))
+                    .put("name", old.value("name").ifBlank { bundled.value("name") })
+                    .put("defaultEnabled", !bundled.optBoolean("isAdult"))
+            } ?: old
         }
-        if (gen != generation) throw CancellationException()
-        gatewaySources = sources
-        gatewayLoadedAt = System.currentTimeMillis()
-        val merged = allVod()
-        _state.update { it.copy(sources = merged, biliNotice = biliNotice) }
-        return merged
+        val known = remote.mapNotNull { CtVodSources.canonical(it.value("url")) }.toSet()
+        return (remote + local.filter { CtVodSources.canonical(it.value("url")) !in known }).distinctBy { it.value("key") }
     }
+
+    fun refreshLocalSources() {
+        _state.update { it.copy(sources = mergedSources(), revision = it.revision + 1) }
+    }
+    suspend fun sources(): List<JSONObject> = sourceLock.withLock {
+        if (remoteAttempt == 0L || (remoteSources.isEmpty() && System.currentTimeMillis() - remoteAttempt > 60_000L)) {
+            remoteAttempt = System.currentTimeMillis()
+            coroutineScope {
+                val server = async {
+                    try { withTimeout(8000) { api.call("/api/status").optJSONArray("defaultSources")?.objects().orEmpty() } }
+                    catch (_: TimeoutCancellationException) { emptyList() }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { emptyList() }
+                }
+                val catalog = async {
+                    try { withTimeout(8000) { bili.capabilities().optBoolean("catalog", false) } }
+                    catch (_: TimeoutCancellationException) { false }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { false }
+                }
+                val available = catalog.await()
+                remoteSources = server.await().filter { it.value("key").isNotBlank() } + if (available) listOf(json("key" to CT_BILI_SOURCE,
+                    "name" to "哔哩哔哩", "sourceName" to "哔哩哔哩", "description" to "番剧目录 · 本机直连", "url" to ""))
+                    else emptyList()
+                _state.update { it.copy(biliNotice = if (available) null else "B 站目录暂不可用，可继续使用本地点播源") }
+            }
+        }
+        mergedSources().also { rows -> _state.update { it.copy(sources = rows) } }
+    }
+    private fun sourcePreferenceKeys(source: JSONObject): Set<String> = setOfNotNull(source.value("key"),
+        if (source.optBoolean("localVod") && CtVodSources.endpoint(source.value("url")) != null)
+            CtVodSources.key(source.value("url")) else null)
     fun enabled(source: JSONObject): Boolean {
-        val key = source.value("key")
-        if (key in store?.list("disabledSources").orEmpty()) return false
-        if (key in store?.list("enabledSources").orEmpty()) return true
+        val keys = sourcePreferenceKeys(source)
+        val s = store
+        if (s?.list("disabledSources").orEmpty().any { it in keys }) return false
+        if (s?.list("enabledSources").orEmpty().any { it in keys }) return true
         return source.optBoolean("defaultEnabled", true)
     }
     fun quarantined(key: String) = (quarantine[key] ?: 0L) > System.currentTimeMillis()
     fun toggleSource(key: String) {
         val s = store ?: return
-        val source = allVod().firstOrNull { it.value("key") == key } ?: return
+        val source = _state.value.sources.firstOrNull { it.value("key") == key } ?: return
         val off = s.list("disabledSources").toMutableSet()
         val on = s.list("enabledSources").toMutableSet()
-        if (enabled(source)) { off.add(key); on.remove(key) }
-        else { off.remove(key); on.add(key) }
-        s.setList("disabledSources", off.toList()); s.setList("enabledSources", on.toList()); changed()
+        val keys = sourcePreferenceKeys(source)
+        if (enabled(source)) { off.addAll(keys); on.removeAll(keys) }
+        else { off.removeAll(keys); on.addAll(keys) }
+        s.setList("disabledSources", off.toList())
+        s.setList("enabledSources", on.toList()); changed()
+    }
+    fun enableAllSources() {
+        val s = store ?: return
+        val keys = _state.value.sources.flatMap { sourcePreferenceKeys(it) }.toSet()
+        s.setList("disabledSources", emptyList())
+        s.setList("enabledSources", (s.list("enabledSources") + keys).distinct())
+        misses.clear(); quarantine.clear(); changed()
+    }
+    fun importVod(raw: String): Int {
+        val s = store ?: return 0
+        val rows = CtVodSources.import(raw)
+        val saved = s.map("customVod")
+        val existing = mergedSources().mapNotNull { CtVodSources.canonical(it.value("url")) }.toSet()
+        val fresh = rows.filterNot { CtVodSources.canonical(it.value("url")) in existing }
+        require(saved.size + fresh.size <= CtVodSources.MAX_SOURCES) { "自定义点播源最多保存 500 个" }
+        fresh.forEach { s.put("customVod", it.value("key"), it) }
+        refreshLocalSources()
+        return fresh.size
+    }
+    fun removeVod(key: String) {
+        store?.put("customVod", key, null)
+        store?.let { s ->
+            s.setList("disabledSources", s.list("disabledSources").filterNot { it == key })
+            s.setList("enabledSources", s.list("enabledSources").filterNot { it == key })
+        }
+        misses.remove(key); quarantine.remove(key); refreshLocalSources()
+    }
+    fun liveSources(): List<JSONObject> = (builtInLive.filterNot {
+        it.value("id") in store?.list("hiddenLivePresets").orEmpty()
+    } + store?.map("live").orEmpty()).distinctBy { it.value("url") }
+    suspend fun loadLive(url: String): List<CtChannel> {
+        try {
+            val raw = vod.fetch(url)
+            CtLivePlaylist.parse(raw, url).takeIf { it.isNotEmpty() }?.let { return it }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { /* Fall back to the existing OpenCT playlist converter. */ }
+        return try { withTimeout(20_000L) { api.playlist(url) } }
+            catch (_: TimeoutCancellationException) { throw IOException("直播源加载超时，请切换来源") }
+    }
+    fun removeLive(source: JSONObject) {
+        if (source.optBoolean("preset")) {
+            store?.let { s -> s.setList("hiddenLivePresets", (s.list("hiddenLivePresets") + source.value("id")).distinct()) }
+            changed()
+        } else remove("live", source.value("id"))
+    }
+    fun restoreLivePresets() { store?.setList("hiddenLivePresets", emptyList()); changed() }
+
+    /** Both direct and existing OpenCT sources publish independently; one failure never wipes another's results. */
+    private suspend fun searchVod(word: String, sources: List<JSONObject>, filter: Boolean,
+        timingProgress: (Map<String, CtSourceTiming>) -> Unit = {}, progress: (List<CtVideo>) -> Unit): CtSearch = coroutineScope {
+        val lock = Any()
+        val localRows = linkedMapOf<String, List<CtVideo>>()
+        var remoteRows = emptyList<CtVideo>()
+        val timings = linkedMapOf<String, CtSourceTiming>()
+        val failures = mutableListOf<JSONObject>()
+        var incomplete = false
+        val local = sources.filter { it.optBoolean("localVod") && !(filter && it.optBoolean("isAdult")) }
+        val remote = sources.filterNot { it.optBoolean("localVod") }
+        fun publish() {
+            timingProgress(timings.toMap())
+            progress((remoteRows + localRows.values.flatten()).distinctBy { it.key })
+        }
+        val remoteJob = if (remote.isNotEmpty()) launch {
+            try {
+                val result = api.search(word, remote, filter,
+                    timingProgress = { rows -> synchronized(lock) { timings.putAll(rows); publish() } },
+                    progress = { rows -> synchronized(lock) { remoteRows = rows; publish() } })
+                synchronized(lock) {
+                    remoteRows = result.videos; timings.putAll(result.timings)
+                    failures.addAll(result.failures); incomplete = result.incomplete; publish()
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) {
+                synchronized(lock) {
+                    incomplete = true
+                    failures.addAll(remote.map { json("sourceKey" to it.value("key"), "error" to "OpenCT 连接失败") })
+                    publish()
+                }
+            }
+        } else null
+        // Shared concurrency cap and per-call timeout. Each endpoint fails in isolation.
+        local.chunked(8).forEach { batch ->
+            batch.map { source -> async {
+                val start = android.os.SystemClock.elapsedRealtime()
+                val key = source.value("key")
+                try {
+                    val rows = withTimeout(15_000L) { vod.browse(source, 1, word, filter).videos }
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - start
+                    synchronized(lock) {
+                        localRows[key] = rows; timings[key] = CtSourceTiming(elapsed, elapsed, true, rows.size); publish()
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - start
+                    synchronized(lock) {
+                        failures.add(json("sourceKey" to key, "error" to "接口暂不可用"))
+                        timings[key] = CtSourceTiming(elapsed, elapsed, false, 0); publish()
+                    }
+                }
+            } }.awaitAll()
+        }
+        remoteJob?.join()
+        synchronized(lock) { CtSearch((remoteRows + localRows.values.flatten()).distinctBy { it.key }, failures.toList(), incomplete, timings.toMap()) }
     }
     private fun searchSources(all: List<JSONObject>, only: String? = null): List<JSONObject> {
-        val enabled = all.filter { enabled(it) && (only == null || it.value("key") == only) }
+        val filterAdult = setting("filterAdult", false)
+        val enabled = all.filter { enabled(it) && (only == null || it.value("key") == only) &&
+            !(filterAdult && it.optBoolean("isAdult")) }
         // A temporary quarantine must never turn every future search into a permanent empty page.
         val mac = enabled.filter { it.value("key") != CT_BILI_SOURCE }
         val available = mac.filter { !quarantined(it.value("key")) }.ifEmpty { mac }
@@ -302,7 +411,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         val gen = generation
         val selected = searchSources(sources()).filter { it.value("key") != CT_BILI_SOURCE }
         if (selected.isEmpty()) throw IOException("请先在源管理启用播放来源")
-        val result = api.search(video.title, selected, setting("filterAdult", false)) { found ->
+        val result = searchVod(video.title, selected, setting("filterAdult", false)) { found ->
             if (gen == generation) progress(found.filter { ctSameWork(video, it) })
         }
         ensureCurrent(gen)
@@ -371,13 +480,13 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
                 if (remote.isNotEmpty()) {
                     for (attempt in 0..1) {
                         try {
-                            result = api.search(query, remote, filterAdult, progress = { found ->
+                            result = searchVod(query, remote, filterAdult, progress = { found ->
                                 viewModelScope.launch {
-                                    if (gen == generation && requestId == searchSequence) { remoteRows = found; publish() }
+                                    if (gen == generation && requestId == searchSequence && _state.value.searching) { remoteRows = found; publish() }
                                 }
                             }, timingProgress = { found ->
                                 viewModelScope.launch {
-                                    if (gen == generation && requestId == searchSequence) { timings.putAll(found); publish() }
+                                    if (gen == generation && requestId == searchSequence && _state.value.searching) { timings.putAll(found); publish() }
                                 }
                             })
                             break
@@ -393,8 +502,9 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
                 val completed = result
                 if (completed != null) {
                     completed.timings.forEach { (key, value) -> timings[key] = value }
-                    if (!completed.incomplete) {
-                        val remoteKeys = remote.map { it.value("key") }.toSet()
+                    run {
+                        val remoteKeys = remote.filter { !completed.incomplete || it.optBoolean("localVod") }
+                            .map { it.value("key") }.toSet()
                         completed.failures.distinctBy { it.value("sourceKey") }
                             .filter { it.value("sourceKey") in remoteKeys }
                             .forEach { failure ->
@@ -402,7 +512,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
                                 misses[key] = (misses[key] ?: 0) + 1
                                 if ((misses[key] ?: 0) >= 3) quarantine[key] = System.currentTimeMillis() + 600_000
                             }
-                        remote.filter { src -> completed.failures.none { it.value("sourceKey") == src.value("key") } }
+                        remote.filter { src -> src.value("key") in remoteKeys && completed.failures.none { it.value("sourceKey") == src.value("key") } }
                             .forEach { misses.remove(it.value("key")); quarantine.remove(it.value("key")) }
                     }
                 }
@@ -454,8 +564,8 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
             ensureCurrent(gen)
             return CtDetail(restoreSubject(video).copy(total = episodes.size), episodes, video.summary)
         }
-        val src = (sources() + localVod()).firstOrNull { it.value("key") == video.source } ?: throw IOException("这个点播源已不可用，可按片名搜索其它来源")
-        val detail = api.detail(restoreSubject(video), src)
+        val src = (sources() + builtInVod + store?.map("customVod").orEmpty()).firstOrNull { it.value("key") == video.source } ?: throw IOException("这个点播源已不可用，可按片名搜索其它来源")
+        val detail = if (src.optBoolean("localVod")) vod.detail(restoreSubject(video), src) else api.detail(restoreSubject(video), src)
         ensureCurrent(gen)
         rememberSubject(detail.video)
         return detail
@@ -464,15 +574,20 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     fun testSources(sources: List<JSONObject>) {
         if (healthJob?.isActive == true) return
         val gen = generation
+        val testable = sources.filter { it.value("key") != CT_BILI_SOURCE }
+        _state.update { it.copy(sourceHealth = it.sourceHealth + testable.associate { src -> src.value("key") to "等待检测" }) }
         healthJob = viewModelScope.launch {
-            sources.filter { it.value("key") != CT_BILI_SOURCE }.chunked(4).forEach { group ->
+            testable.chunked(4).forEach { group ->
                 group.map { source -> async {
                     val key = source.value("key")
+                    _state.update { it.copy(sourceHealth = it.sourceHealth + (key to "检测中")) }
                     val text = try {
-                        val result = api.testSource(source)
-                        if (result.optBoolean("ok")) { quarantine.remove(key); misses.remove(key); "可用 · ${result.optLong("ms")} ms" }
+                        val start = android.os.SystemClock.elapsedRealtime()
+                        val ok = if (source.optBoolean("localVod")) { vod.test(source); true }
+                            else withTimeout(15_000) { api.call("/api/source/test", body = json("url" to source.value("url"))).optBoolean("ok") }
+                        if (ok) { quarantine.remove(key); misses.remove(key); "可用 · ${android.os.SystemClock.elapsedRealtime() - start} ms" }
                         else "暂不可用"
-                    } catch (e: CancellationException) { throw e } catch (_: Exception) { "检测失败" }
+                    } catch (_: TimeoutCancellationException) { "检测超时" } catch (e: CancellationException) { throw e } catch (_: Exception) { "检测失败" }
                     if (gen == generation) _state.update { it.copy(sourceHealth = it.sourceHealth + (key to text)) }
                 } }.awaitAll()
             }
@@ -482,7 +597,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         val parsed = url.trim().toHttpUrlOrNull()
         require(parsed != null && parsed.username.isEmpty() && parsed.password.isEmpty()) { "请输入有效的 HTTP 或 HTTPS 地址" }
         val s = store ?: return
-        require(s.map("live").none { it.value("url") == url.trim() }) { "该直播源已存在" }
+        require(liveSources().none { it.value("url") == url.trim() }) { "该直播源已存在" }
         val id = "ls${System.currentTimeMillis().toString(36)}"
         s.put("live", id, json("id" to id, "name" to name.trim().ifBlank { parsed.host }, "url" to url.trim())); changed()
     }

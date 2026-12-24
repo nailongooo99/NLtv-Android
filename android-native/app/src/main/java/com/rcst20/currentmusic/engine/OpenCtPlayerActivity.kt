@@ -241,7 +241,7 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                 require(data.episodes.isNotEmpty()) { "该影片没有播放地址，请更换来源" }
                 val start = selected.coerceIn(0, data.episodes.lastIndex)
                 if (currentVideo?.key != video.key) tv.resetBiliQuality()
-                val items = data.episodes.mapIndexed { i, episode -> ctMediaItem(data.video, episode, i, owner, tv.biliQuality) }
+                val items = data.episodes.mapIndexed { i, episode -> ctMediaItem(data.video, episode, i, owner, tv.biliQuality, forceProxy = retry % 2 == 1) }
                 connected.setMediaItems(items, start, launch.getLongExtra("position", 0).coerceAtLeast(0)); connected.prepare(); connected.play()
             } else {
                 if (video.source != "__live__") {
@@ -320,6 +320,18 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                 onRetry = {
                     val currentPlayer = player
                     if (currentPlayer?.isConnected == true && currentPlayer.currentMediaItem != null) {
+                        val data = detail
+                        val active = data?.episodes?.getOrNull(currentPlayer.currentMediaItemIndex)
+                        if (data != null && active != null && active.url.toHttpUrlOrNull()?.isHttps == true &&
+                            (data.video.source.startsWith("vod_") || data.video.source == "__live__") &&
+                            currentPlayer.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) {
+                            val forceProxy = currentPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == active.url
+                            val position = currentPlayer.currentPosition.coerceAtLeast(0L)
+                            val currentIndex = currentPlayer.currentMediaItemIndex.coerceIn(0, data.episodes.lastIndex)
+                            currentPlayer.setMediaItems(data.episodes.mapIndexed { i, item ->
+                                ctMediaItem(data.video, item, i, owner, tv.biliQuality, forceProxy)
+                            }, currentIndex, position)
+                        }
                         currentPlayer.prepare(); currentPlayer.play()
                     } else retry++
                 },
@@ -434,7 +446,7 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                         showBiliAccount = true
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    shape = com.itos.coui.shape.CouiShape(14.dp)
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                 ) {
                     Text(if (state.biliLocalConnected) "管理本机 B 站直连" else "绑定本机 B 站直连")
                 }
@@ -487,18 +499,22 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
     }
 }
 
-private fun ctMediaItem(video: CtVideo, episode: CtEpisode, index: Int, owner: Long, quality: String = "auto"): MediaItem {
+private fun ctMediaItem(video: CtVideo, episode: CtEpisode, index: Int, owner: Long, quality: String = "auto", forceProxy: Boolean = false): MediaItem {
     val extras = Bundle().apply {
         putString("video", video.toJson().toString()); putInt("index", index); putLong("owner", owner)
         putString("raw", episode.url); putLong("biliEpId", episode.biliEpId)
     }
     val uri = if (episode.biliEpId > 0) android.net.Uri.Builder().scheme("openct-bili").authority("episode")
         .path("/${episode.biliEpId}").appendQueryParameter("owner", owner.toString())
-        .appendQueryParameter("quality", quality).build().toString() else if (video.source.startsWith("local-vod-") && episode.url.startsWith("https://", true)) episode.url else OpenCtApi.proxy(episode.url)
+        .appendQueryParameter("quality", quality).build().toString()
+    else if (!forceProxy && (video.source.startsWith("vod_") || video.source == "__live__") &&
+        episode.url.toHttpUrlOrNull()?.isHttps == true) episode.url
+    else OpenCtApi.proxy(episode.url)
     return MediaItem.Builder().setMediaId("${video.key}/$index").setUri(uri)
         .apply {
             if (episode.biliEpId > 0) setMimeType(MimeTypes.APPLICATION_MPD)
             else if (episode.url.contains(".m3u8", true)) setMimeType(MimeTypes.APPLICATION_M3U8)
+            else if (episode.url.contains(".mpd", true)) setMimeType(MimeTypes.APPLICATION_MPD)
         }
         .setMediaMetadata(MediaMetadata.Builder().setTitle(if (video.source == "__live__") video.title else "${video.title} · ${episode.title}")
             .setArtist(ctSourceLabel(video.sourceName)).setArtworkUri(OpenCtApi.image(video.cover).takeIf(String::isNotBlank)?.let(android.net.Uri::parse))

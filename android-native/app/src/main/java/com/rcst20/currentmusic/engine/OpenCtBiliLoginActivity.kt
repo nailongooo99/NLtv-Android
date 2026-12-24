@@ -211,7 +211,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
             }
             Surface(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-                shape = com.itos.coui.shape.CouiShape(12.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                 color = CtTheme.colorScheme.surfaceContainerLow
             ) {
                 Text(

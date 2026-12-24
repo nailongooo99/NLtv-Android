@@ -89,7 +89,7 @@ internal class OpenCtStore(context: Context, owner: Long) {
         "watch" to (state.optJSONObject("watch") ?: JSONObject()), "live" to (state.optJSONObject("live") ?: JSONObject()),
         "adMarks" to (state.optJSONObject("adMarks") ?: JSONObject()),
         "customVod" to (state.optJSONObject("customVod") ?: JSONObject()),
-        "enabledSources" to JSONArray(list("enabledSources")),
+        "enabledSources" to JSONArray(list("enabledSources")), "hiddenLivePresets" to JSONArray(list("hiddenLivePresets")),
         "liveSources" to JSONArray(map("live").map { json("name" to it.value("name"), "url" to it.value("url")) }),
         "searchHistory" to JSONArray(list("searchHistory")), "disabledSources" to JSONArray(list("disabledSources")),
         "settings" to json("filterAdult" to setting("filterAdult", false), "autoplayNext" to setting("autoplayNext", true),
@@ -106,7 +106,7 @@ internal class OpenCtStore(context: Context, owner: Long) {
                 val item = entries.optJSONObject(key) ?: return@forEach
                 val valid = when (kind) {
                     "live" -> item.value("url").startsWith("http") && item.value("id").isNotBlank()
-                    "customVod" -> CtSourceCatalog.canonical(item.value("url")) != null
+                    "customVod" -> CtVodSources.endpoint(item.value("url")) != null
                     "adMarks" -> item.value("sourceKey").isNotBlank() && item.value("vodId").isNotBlank() &&
                         item.optLong("endMs") > item.optLong("startMs")
                     else -> item.value("vodId").isNotBlank() && (item.value("sourceKey").isNotBlank() || item.value("subjectSite").isNotBlank())
@@ -114,7 +114,7 @@ internal class OpenCtStore(context: Context, owner: Long) {
                 if (valid) {
                     val target = when (kind) {
                         "live" -> item.value("id")
-                        "customVod" -> CtSourceCatalog.key(item.value("url"))
+                        "customVod" -> CtVodSources.key(item.value("url"))
                         "adMarks" -> item.value("key").ifBlank {
                             "${item.value("sourceKey")}/${item.value("vodId")}#${item.optInt("index")}#${item.value("id")}"
                         }
@@ -129,7 +129,10 @@ internal class OpenCtStore(context: Context, owner: Long) {
                         state.put(kind, values)
                         save()
                     } else if (kind == "customVod") {
-                        put(kind, target, item.put("key", target).put("direct", true).put("custom", true))
+                        if (map("customVod").size < CtVodSources.MAX_SOURCES || entry("customVod", target) != null)
+                            put(kind, target, json("key" to target, "name" to item.value("name").take(200), "url" to item.value("url"),
+                                "localVod" to true, "custom" to true, "isAdult" to item.optBoolean("isAdult"),
+                                "defaultEnabled" to !item.optBoolean("isAdult")))
                     } else put(kind, target, item)
                     count++
                 }
@@ -142,7 +145,7 @@ internal class OpenCtStore(context: Context, owner: Long) {
                 put("live", id, json("id" to id, "name" to source.value("name"), "url" to url)); count++
             }
         }
-        LISTS.forEach { kind -> data.optJSONArray(kind)?.let { a -> setList(kind, (0 until a.length()).map(a::optString).take(if (kind == "searchHistory") 100 else 5000)) } }
+        LISTS.forEach { kind -> data.optJSONArray(kind)?.let { a -> setList(kind, (0 until a.length()).map(a::optString).take(if (kind == "searchHistory") 100 else 2000)) } }
         data.optJSONObject("settings")?.let { o ->
             listOf("filterAdult", "autoplayNext", "skipAds", "danmakuOn").forEach { k ->
                 if (o.has(k)) prefs.edit().putBoolean(k, o.optBoolean(k)).apply()
@@ -153,7 +156,7 @@ internal class OpenCtStore(context: Context, owner: Long) {
     private fun save() { prefs.edit().putString("state", state.toString()).apply() }
     companion object {
         val MAPS = listOf("favorites", "watch", "live", "adMarks", "customVod")
-        val LISTS = listOf("searchHistory", "disabledSources", "enabledSources")
+        val LISTS = listOf("searchHistory", "disabledSources", "enabledSources", "hiddenLivePresets")
     }
 }
 
