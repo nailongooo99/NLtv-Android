@@ -140,9 +140,9 @@ internal fun CtCatalogDetailPage(
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
+            val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
             Box(Modifier.fillMaxSize().couiBackdrop(topBackdrop)) {
             if (wideSplit) {
-                val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
                 Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier
