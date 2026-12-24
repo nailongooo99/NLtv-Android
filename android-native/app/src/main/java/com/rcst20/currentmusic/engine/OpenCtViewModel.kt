@@ -189,7 +189,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     fun changed() { _state.update { it.copy(revision = it.revision + 1) } }
     fun message(value: String?) { _state.update { it.copy(message = value) } }
     fun setting(name: String, default: Boolean) = store?.setting(name, default) ?: default
-    fun setSetting(name: String, value: Boolean) { store?.setSetting(name, value); if (name == "autoplayNext") videoAutoplay?.invoke(value); if (name == "filterAdult") selectionChanged() else changed() }
+    fun setSetting(name: String, value: Boolean) { store?.setSetting(name, value); if (name == "autoplayNext") videoAutoplay?.invoke(value); if (name == "filterAdult") sourceSelectionChanged() else changed() }
     fun toggleFavorite(video: CtVideo) {
         val s = store ?: return
         s.put("favorites", video.key, if (s.entry("favorites", video.key) == null) restoreSubject(video).toJson() else null)
@@ -227,19 +227,18 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     /** Merge by canonical endpoint, retaining existing remote keys for saved history and favorites. */
     private fun mergedSources(): List<JSONObject> {
         val local = (builtInVod + store?.map("customVod").orEmpty())
-            .distinctBy { CtVodSources.dedupKey(it.value("url")) }
-        val localByUrl = local.associateBy { CtVodSources.dedupKey(it.value("url")) }
+            .distinctBy { CtVodSources.canonical(it.value("url")) }
+        val localByUrl = local.associateBy { CtVodSources.canonical(it.value("url")) }
         val remote = remoteSources.map { old ->
-            localByUrl[CtVodSources.dedupKey(old.value("url"))]?.let { bundled ->
+            localByUrl[CtVodSources.canonical(old.value("url"))]?.let { bundled ->
                 JSONObject(bundled.toString()).put("key", old.value("key"))
-                    .put("bundleKey", bundled.value("key"))
                     .put("name", old.value("name").ifBlank { bundled.value("name") })
+                    .put("defaultEnabled", old.optBoolean("defaultEnabled", true) && !bundled.optBoolean("isAdult") && !old.optBoolean("isAdult"))
                     .put("isAdult", bundled.optBoolean("isAdult") || old.optBoolean("isAdult"))
-                    .put("defaultEnabled", bundled.optBoolean("defaultEnabled") && !old.optBoolean("isAdult"))
             } ?: old
         }
-        val known = remote.mapNotNull { CtVodSources.dedupKey(it.value("url")) }.toSet()
-        return (remote + local.filter { CtVodSources.dedupKey(it.value("url")) !in known }).distinctBy { it.value("key") }
+        val known = remote.mapNotNull { CtVodSources.canonical(it.value("url")) }.toSet()
+        return (remote + local.filter { CtVodSources.canonical(it.value("url")) !in known }).distinctBy { it.value("key") }
     }
 
     fun refreshLocalSources() {
@@ -270,58 +269,55 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         }
         mergedSources().also { rows -> _state.update { it.copy(sources = rows) } }
     }
-    private fun sourcePreferenceKeys(source: JSONObject): Set<String> = setOfNotNull(source.value("key").takeIf(String::isNotBlank), source.value("bundleKey").takeIf(String::isNotBlank),
-        if (source.optBoolean("localVod") && CtVodSources.endpoint(source.value("url")) != null)
-            CtVodSources.key(source.value("url")) else null)
-    fun enabled(source: JSONObject): Boolean {
-        val adult = CtVodSources.isAdultSource(source)
-        return (store?.sourceSelection() ?: CtSourceSelection()).isEnabled(
-            sourcePreferenceKeys(source), source.optBoolean("defaultEnabled", !adult), adult)
-    }
+    fun enabled(source: JSONObject): Boolean =
+        (store?.sourceSelection() ?: CtSourceSelection()).isEnabled(source)
+
+    private fun effectiveSource(source: JSONObject): Boolean = enabled(source) &&
+        !(setting("filterAdult", false) && (source.optBoolean("isAdult") || source.value("key") == CT_BILI_SOURCE))
+
     fun quarantined(key: String) = (quarantine[key] ?: 0L) > System.currentTimeMillis()
-    private fun selectionChanged() {
-        // Cancel outstanding queries so disabled results cannot reappear after a bulk operation.
+
+    private fun sourceSelectionChanged() {
+        // An in-flight search must not republish results from a newly disabled source.
         searchSequence++; searchJob?.cancel(); searchJob = null
-        val permitted = _state.value.sources.filter { enabled(it) &&
-            !(setting("filterAdult", false) && (CtVodSources.isAdultSource(it) || it.value("key") == CT_BILI_SOURCE)) }.map { it.value("key") }.toSet()
-        _state.update { current -> current.copy(revision = current.revision + 1, searching = false,
-            videos = current.videos.filter { it.source in permitted &&
-                !(setting("filterAdult", false) && CtVodSources.isAdultText(it.typeName)) },
-            failures = emptyList(), timings = emptyMap(), searchMessage = "播放源已更新，可重新搜索") }
+        _state.update { it.copy(revision = it.revision + 1, searching = false,
+            videos = emptyList(), failures = emptyList(), timings = emptyMap(),
+            searchMessage = if (it.query.isNotBlank()) "播放源设置已更新，请重新搜索" else null) }
     }
+
     fun toggleSource(key: String) {
         val s = store ?: return
         val source = _state.value.sources.firstOrNull { it.value("key") == key } ?: return
-        val keys = sourcePreferenceKeys(source)
-        val enable = !enabled(source)
-        s.setSourceSelection(s.sourceSelection().withKeys(keys, enable))
-        if (enable) { keys.forEach { misses.remove(it); quarantine.remove(it) } }
-        selectionChanged()
+        val on = !enabled(source)
+        s.setSourceSelection(s.sourceSelection().withSources(listOf(source), on))
+        if (on) { misses.remove(key); quarantine.remove(key) }
+        sourceSelectionChanged()
     }
-    fun enableAllSources() = setAllSources(true)
-    fun disableAllSources() = setAllSources(false)
-    private fun setAllSources(enable: Boolean) {
+
+    fun bulkSources(action: CtSourceBulk) {
         val s = store ?: return
-        val keys = mergedSources().flatMap { sourcePreferenceKeys(it) }.toSet()
-        s.setSourceSelection(s.sourceSelection().all(keys, enable))
-        if (enable) { misses.clear(); quarantine.clear() }
-        selectionChanged()
+        // Include bundled and imported rows even if remote discovery is still running.
+        val all = mergedSources()
+        val selection = s.sourceSelection().bulk(all, action)
+        val filter = when (action) {
+            CtSourceBulk.ENABLE_ADULT -> false
+            CtSourceBulk.DISABLE_ADULT -> true
+            else -> null
+        }
+        s.setSourceSelection(selection, filter)
+        if (action == CtSourceBulk.ENABLE_ALL) { misses.clear(); quarantine.clear() }
+        if (action == CtSourceBulk.ENABLE_ADULT) all.filter { it.optBoolean("isAdult") }.forEach {
+            misses.remove(it.value("key")); quarantine.remove(it.value("key"))
+        }
+        sourceSelectionChanged()
     }
-    fun setAdultSources(enable: Boolean) {
-        val s = store ?: return
-        val keys = mergedSources().filter(CtVodSources::isAdultSource).flatMap { sourcePreferenceKeys(it) }.toSet()
-        // Enabling adult sources explicitly also releases the global content filter; disabling
-        // activates row-level filtering for mixed sources. No ordinary source switch is changed.
-        s.setSourceSelection(s.sourceSelection().adult(keys, enable), adultFilter = !enable)
-        if (enable) keys.forEach { misses.remove(it); quarantine.remove(it) }
-        selectionChanged()
-    }
+    fun enableAllSources() = bulkSources(CtSourceBulk.ENABLE_ALL)
     fun importVod(raw: String): Int {
         val s = store ?: return 0
         val rows = CtVodSources.import(raw)
         val saved = s.map("customVod")
-        val existing = mergedSources().mapNotNull { CtVodSources.dedupKey(it.value("url")) }.toSet()
-        val fresh = rows.filterNot { CtVodSources.dedupKey(it.value("url")) in existing }
+        val existing = mergedSources().mapNotNull { CtVodSources.canonical(it.value("url")) }.toSet()
+        val fresh = rows.filterNot { CtVodSources.canonical(it.value("url")) in existing }
         require(saved.size + fresh.size <= CtVodSources.MAX_SOURCES) { "自定义点播源最多保存 500 个" }
         fresh.forEach { s.put("customVod", it.value("key"), it) }
         refreshLocalSources()
@@ -364,7 +360,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         val timings = linkedMapOf<String, CtSourceTiming>()
         val failures = mutableListOf<JSONObject>()
         var incomplete = false
-        val local = sources.filter { it.optBoolean("localVod") && !(filter && CtVodSources.isAdultSource(it)) }
+        val local = sources.filter { it.optBoolean("localVod") && !(filter && it.optBoolean("isAdult")) }
         val remote = sources.filterNot { it.optBoolean("localVod") }
         fun publish() {
             timingProgress(timings.toMap())
@@ -415,7 +411,7 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     private fun searchSources(all: List<JSONObject>, only: String? = null): List<JSONObject> {
         val filterAdult = setting("filterAdult", false)
         val enabled = all.filter { enabled(it) && (only == null || it.value("key") == only) &&
-            !(filterAdult && CtVodSources.isAdultSource(it)) }
+            !(filterAdult && it.optBoolean("isAdult")) }
         // A temporary quarantine must never turn every future search into a permanent empty page.
         val mac = enabled.filter { it.value("key") != CT_BILI_SOURCE }
         val available = mac.filter { !quarantined(it.value("key")) }.ifEmpty { mac }
@@ -431,10 +427,14 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
         val selected = searchSources(sources()).filter { it.value("key") != CT_BILI_SOURCE }
         if (selected.isEmpty()) throw IOException("请先在源管理启用播放来源")
         val result = searchVod(video.title, selected, setting("filterAdult", false)) { found ->
-            if (gen == generation) progress(found.filter { ctSameWork(video, it) })
+            if (gen == generation) progress(found.filter { row -> ctSameWork(video, row) &&
+                selected.any { it.value("key") == row.source && effectiveSource(it) } &&
+                !(setting("filterAdult", false) && CtVodClient.isAdultLabel(row.typeName)) })
         }
         ensureCurrent(gen)
-        return result.copy(videos = result.videos.filter { ctSameWork(video, it) })
+        return result.copy(videos = result.videos.filter { row -> ctSameWork(video, row) &&
+            selected.any { it.value("key") == row.source && effectiveSource(it) } &&
+            !(setting("filterAdult", false) && CtVodClient.isAdultLabel(row.typeName)) })
     }
     fun search(word: String, only: String? = null) {
         val query = word.trim().take(200)
@@ -577,16 +577,20 @@ internal class OpenCtViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun detail(video: CtVideo): CtDetail {
         val gen = generation
         if (video.source == CT_BILI_SOURCE) {
+            val source = json("key" to CT_BILI_SOURCE)
+            if (!effectiveSource(source)) throw IOException("该来源已禁用或被内容过滤")
             val seasonId = video.id.removePrefix("ss:").toIntOrNull()?.takeIf { it > 0 }
                 ?: throw IOException("番剧标识无效")
             val episodes = bili.detailEpisodes(seasonId)
             ensureCurrent(gen)
+            if (!effectiveSource(source)) throw IOException("该来源已禁用或被内容过滤")
             return CtDetail(restoreSubject(video).copy(total = episodes.size), episodes, video.summary)
         }
         val src = (sources() + builtInVod + store?.map("customVod").orEmpty()).firstOrNull { it.value("key") == video.source } ?: throw IOException("这个点播源已不可用，可按片名搜索其它来源")
-        if (setting("filterAdult", false) && (CtVodSources.isAdultSource(src) || CtVodSources.isAdultText(video.typeName)))
-            throw IOException("该内容已被成人内容过滤")
+        if (!effectiveSource(src)) throw IOException("该来源已禁用或被内容过滤，请在源管理中调整")
         val detail = if (src.optBoolean("localVod")) vod.detail(restoreSubject(video), src, setting("filterAdult", false)) else api.detail(restoreSubject(video), src)
+        if (!effectiveSource(src) || (setting("filterAdult", false) && CtVodClient.isAdultLabel(detail.video.typeName)))
+            throw IOException("该来源已禁用或被内容过滤")
         ensureCurrent(gen)
         rememberSubject(detail.video)
         return detail

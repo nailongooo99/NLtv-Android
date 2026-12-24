@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** COUI-Kit surface background and foreground. */
+/** Material 3 surface background and foreground. */
 @Composable
 internal fun OpenCtScaffold(
     modifier: Modifier = Modifier,

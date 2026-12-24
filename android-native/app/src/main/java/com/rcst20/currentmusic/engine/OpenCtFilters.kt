@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.rcst20.currentmusic.engine
 
 import androidx.compose.animation.animateColorAsState
@@ -5,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,17 +36,17 @@ internal fun CtFilterPill(
     onTrailingClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    val leading: (@Composable () -> Unit)? = if (leadingIcon != null) ({ Icon(ctIconPainter(leadingIcon), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null
+    val leading: (@Composable () -> Unit)? = if (leadingIcon != null) ({ Icon(painterResource(leadingIcon), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null
     if (onTrailingClick != null && trailingIcon != null) {
-        InputChip(selected = selected, onClick = onClick, label = label,
+        InputChip(selected = selected, onClick = onClick, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.widthIn(max = 260.dp), leadingIcon = leading,
             trailingIcon = { IconButton(onClick = onTrailingClick, modifier = Modifier.size(48.dp)) {
-                Icon(ctIconPainter(trailingIcon), trailingDescription)
+                Icon(painterResource(trailingIcon), trailingDescription)
             } })
     } else FilterChip(selected = selected, onClick = onClick,
-        label = label,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = Modifier.widthIn(max = 260.dp), leadingIcon = leading,
-        trailingIcon = if (expand) ({ Icon(ctIconPainter(R.drawable.ic_chevron_down), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null)
+        trailingIcon = if (expand) ({ Icon(painterResource(R.drawable.ic_chevron_down), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null)
 
 }
 
@@ -50,10 +54,16 @@ internal fun CtFilterPill(
 internal fun CtTabs(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     if (labels.isEmpty()) return
     val index = labels.indexOf(selected).coerceAtLeast(0)
-    io.github.suqi8.coui.kmp.basic.SegmentButton(
-        items = labels, selectedIndex = index, onSelectedIndexChange = { onSelect(labels[it]) },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page))
-
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page)
+    ) {
+        labels.forEachIndexed { i, label ->
+            SegmentedButton(
+                selected = i == index, onClick = { onSelect(label) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, labels.size),
+                label = { Text(label, maxLines = 1) })
+        }
+    }
 
 }
 
@@ -67,7 +77,7 @@ internal fun CtRadioOptionRow(
     val interaction = remember { MutableInteractionSource() }
     ListItem(
         modifier = Modifier
-            .selectable(selected = selected, interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, interactionSource = interaction, indication = androidx.compose.material3.ripple(), role = Role.RadioButton, onClick = onClick),
         headlineContent = { Text(title) },
         supportingContent = if (subtitle != null) ({ Text(subtitle) }) else null,
         leadingContent = { RadioButton(selected = selected, onClick = null) }

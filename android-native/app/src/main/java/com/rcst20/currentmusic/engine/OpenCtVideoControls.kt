@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,7 +34,7 @@ import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.state.rememberPlaybackSpeedState
 import kotlinx.coroutines.delay
 
-/** OpenCT video surface driven by the Media3 content frame with COUI-Kit controls. */
+/** OpenCT video surface driven by the Media3 content frame with Material 3 controls. */
 @Composable
 internal fun OpenCtVideoStage(
     player: MediaController?, pip: Boolean, fullscreen: Boolean, isLive: Boolean,
@@ -90,7 +91,7 @@ internal fun OpenCtVideoStage(
                     .then(if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier)
                     .padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack, modifier = Modifier.engineFocusRing(CircleShape)) {
-                        Icon(ctIconPainter(R.drawable.ic_back), "返回", tint = Color.White)
+                        Icon(painterResource(R.drawable.ic_back), "返回", tint = Color.White)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(title, color = Color.White, style = CtTheme.typography.titleMedium,
@@ -170,7 +171,7 @@ internal fun OpenCtVideoStage(
                                 CtStageActionPill("小窗", onClick = onPip)
                                 IconButton(onClick = onFullscreen, modifier = Modifier.engineFocusRing(CircleShape)) {
                                     Icon(
-                                        ctIconPainter(if (fullscreen) R.drawable.ic_minimize else R.drawable.ic_maximize),
+                                        painterResource(if (fullscreen) R.drawable.ic_minimize else R.drawable.ic_maximize),
                                         if (fullscreen) "退出全屏" else "全屏", tint = Color.White
                                     )
                                 }
@@ -252,7 +253,7 @@ private fun CtStageActionPill(label: String, active: Boolean = false, onClick: (
 }
 
 
-/** Media3 supplies player state and commands; COUI-Kit supplies seek and action visuals. */
+/** Media3 supplies player state and commands; Material 3 supplies seek and action visuals. */
 @Composable
 private fun CtPlaybackTransport(player: Player?, isLive: Boolean, onInteraction: () -> Unit) {
     var revision by remember(player) { mutableIntStateOf(0) }

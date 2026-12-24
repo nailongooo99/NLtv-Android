@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,7 +100,7 @@ internal fun CtCatalogDetailPage(
                         .background(CtTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Icon(
-                        ctIconPainter(R.drawable.ic_tv), null,
+                        painterResource(R.drawable.ic_tv), null,
                         Modifier.align(Alignment.Center).size(30.dp),
                         tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .38f)
                     )
@@ -122,7 +123,7 @@ internal fun CtCatalogDetailPage(
             shape = CircleShape,
             modifier = mod.fillMaxWidth().height(52.dp).engineFocusRing(CircleShape)
         ) {
-            Icon(ctIconPainter(R.drawable.ic_play), null, Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(
                 if (available.isEmpty() && loading) "正在匹配播放来源…" else "选择来源并播放",
@@ -257,7 +258,7 @@ internal fun CtCatalogDetailPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilledTonalIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(ctIconPainter(R.drawable.ic_back), "返回")
+                    Icon(painterResource(R.drawable.ic_back), "返回")
                 }
                 AnimatedVisibility(
                     visible = !wideSplit && showStickyTitle,
@@ -284,11 +285,11 @@ internal fun CtCatalogDetailPage(
                         
                         .clip(CircleShape)
                         
-                        .clickable(interactionSource = searchInteraction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
+                        .clickable(interactionSource = searchInteraction, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
                     shape = CircleShape
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(ctIconPainter(R.drawable.ic_search), "手动搜索", Modifier.size(19.dp))
+                        Icon(painterResource(R.drawable.ic_search), "手动搜索", Modifier.size(19.dp))
                     }
                 }
             }
@@ -312,7 +313,7 @@ internal fun CtCatalogDetailPage(
                             shape = CircleShape,
                             modifier = Modifier.padding(8.dp).fillMaxWidth().height(46.dp)
                         ) {
-                            Icon(ctIconPainter(R.drawable.ic_play), null, Modifier.size(18.dp))
+                            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("选择来源并播放")
                         }
@@ -336,7 +337,7 @@ internal fun CtSourceResultRow(video: CtVideo, onClick: () -> Unit) {
                     Text(video.meta, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Icon(ctIconPainter(R.drawable.ic_chevron), "查看选集", Modifier.size(20.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_chevron), "查看选集", Modifier.size(20.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

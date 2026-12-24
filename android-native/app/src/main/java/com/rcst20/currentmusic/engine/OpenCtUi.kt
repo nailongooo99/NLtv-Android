@@ -8,8 +8,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import io.github.suqi8.coui.kmp.basic.NavigationBarItem
-import io.github.suqi8.coui.kmp.basic.NavigationRailItem
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -37,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -125,19 +127,19 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                         modifier = Modifier.fillMaxSize().imePadding(),
                         topBar = {
                             TopAppBar(
-                                title = when (route) {
+                                title = { Text(when (route) {
                                     "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "点播"
                                     "history" -> "观看历史"; "settings" -> "设置"; else -> "NLtv"
-                                },
+                                }) },
                                 navigationIcon = { if (route.isNotBlank()) IconButton(onClick = back) {
-                                    Icon(ctIconPainter(R.drawable.ic_back), "返回")
+                                    Icon(painterResource(R.drawable.ic_back), "返回")
                                 } },
                                 actions = {
                                     if (route != "search") IconButton(onClick = { search("") }) {
-                                        Icon(ctIconPainter(R.drawable.ic_search), "搜索影视")
+                                        Icon(painterResource(R.drawable.ic_search), "搜索影视")
                                     }
                                     if (route != "settings") IconButton(onClick = { route = "settings" }) {
-                                        Icon(ctIconPainter(R.drawable.ic_settings), "设置")
+                                        Icon(painterResource(R.drawable.ic_settings), "设置")
                                     }
                                 }
                             )
@@ -210,8 +212,8 @@ internal fun CtMessage(text: String, error: Boolean = false, retry: (() -> Unit)
 
 @Composable
 private fun CtQuickShortcutPill(icon: Int, label: String, onClick: () -> Unit) {
-    AssistChip(onClick = onClick, label = label,
-        leadingIcon = { Icon(ctIconPainter(icon), null, Modifier.size(AssistChipDefaults.IconSize)) })
+    AssistChip(onClick = onClick, label = { Text(label) },
+        leadingIcon = { Icon(painterResource(icon), null, Modifier.size(AssistChipDefaults.IconSize)) })
 }
 
 @Composable
@@ -264,7 +266,7 @@ private fun CtContinueCard(video: CtVideo, progress: JSONObject, onClick: () -> 
                     .clip(posterShape)
                     .background(CtTheme.colorScheme.surfaceContainerHigh)
             ) {
-                Icon(ctIconPainter(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
+                Icon(painterResource(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
                 AsyncImage(OpenCtApi.image(video.cover), video.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(
                     Modifier
@@ -274,7 +276,7 @@ private fun CtContinueCard(video: CtVideo, progress: JSONObject, onClick: () -> 
                         .background(Color.Black.copy(alpha = .58f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(ctIconPainter(R.drawable.ic_play), null, Modifier.size(13.dp), tint = Color.White)
+                    Icon(painterResource(R.drawable.ic_play), null, Modifier.size(13.dp), tint = Color.White)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -439,7 +441,7 @@ internal fun CtVideoRow(video: CtVideo, progress: JSONObject? = null, click: () 
                     .clip(posterShape)
                     .background(CtTheme.colorScheme.surfaceContainerHigh)
             ) {
-                Icon(ctIconPainter(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
+                Icon(painterResource(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
                 AsyncImage(OpenCtApi.image(video.cover), video.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -466,7 +468,7 @@ internal fun CtVideoRow(video: CtVideo, progress: JSONObject? = null, click: () 
             }
             remove?.let {
                 IconButton(onClick = it, modifier = Modifier.engineFocusRing(CircleShape)) {
-                    Icon(ctIconPainter(R.drawable.ic_clear), "删除${video.title}", Modifier.size(18.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
+                    Icon(painterResource(R.drawable.ic_clear), "删除${video.title}", Modifier.size(18.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -536,7 +538,7 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
                                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            Icon(ctIconPainter(R.drawable.ic_clear), "取消收藏 ${video.title}", Modifier.size(14.dp))
+                                            Icon(painterResource(R.drawable.ic_clear), "取消收藏 ${video.title}", Modifier.size(14.dp))
                                         }
                                     }
                                 }
@@ -594,7 +596,7 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, vod: () -> Unit
             Text("我的", style = CtTheme.typography.headlineMedium)
             CtSurfaceCard(Modifier.padding(top = 12.dp)) {
                 ListItem(headlineContent = { Text("本机观影记录") }, supportingContent = { Text("收藏 $favorites 部 · 观看 $watched 部") },
-                    leadingContent = { Icon(ctIconPainter(R.drawable.ic_library), null) })
+                    leadingContent = { Icon(painterResource(R.drawable.ic_library), null) })
             }
         }
         item {
@@ -628,27 +630,27 @@ internal fun ctTime(seconds: Long): String {
 }
 
 
-/** COUI-Kit navigation adapts from bottom bar to rail on expanded windows. */
+/** Material 3 navigation adapts from bottom bar to rail on expanded windows. */
 @Composable
 private fun CtBottomNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
-    io.github.suqi8.coui.kmp.basic.NavigationBar {
+    androidx.compose.material3.NavigationBar {
         CtTab.entries.forEach { destination ->
             NavigationBarItem(selected = tab == destination,
                 onClick = { onSelected(destination) },
-                icon = ctIconVector(destination.icon),
-                label = destination.label)
+                icon = { Icon(painterResource(destination.icon), null) },
+                label = { Text(destination.label) })
         }
     }
 }
 
 @Composable
 private fun CtWideNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
-    io.github.suqi8.coui.kmp.basic.NavigationRail {
+    androidx.compose.material3.NavigationRail {
         CtTab.entries.forEach { destination ->
             NavigationRailItem(selected = tab == destination,
                 onClick = { onSelected(destination) },
-                icon = ctIconVector(destination.icon),
-                label = destination.label)
+                icon = { Icon(painterResource(destination.icon), null) },
+                label = { Text(destination.label) })
         }
     }
 }

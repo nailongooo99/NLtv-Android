@@ -26,27 +26,10 @@ internal object CtVodSources {
     fun canonical(value: String): String? = endpoint(value)?.let {
         it.newBuilder().encodedPath(it.encodedPath.trimEnd('/').ifEmpty { "/" }).build().toString()
     }
-    /** Dedup transient MacCMS requests without migrating existing stored source IDs. */
-    fun dedupKey(value: String): String? = canonical(value)?.let(::endpoint)?.let { url ->
-        url.newBuilder().apply { listOf("ac", "pg", "wd", "ids", "t").forEach { removeAllQueryParameters(it) } }.build().toString()
-    }
     fun key(value: String): String {
         val canonical = requireNotNull(canonical(value)) { "无效的 HTTP / HTTPS 地址" }
         return "vod_" + MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
             .take(12).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-    }
-    private val adultPattern = Regex("成人|情色|色情|伦理|倫理|三级片|福利片|午夜|18禁|18[+]|R18|\\bAV\\b|\\bXXX\\b", RegexOption.IGNORE_CASE)
-    fun isAdultText(text: String): Boolean = adultPattern.containsMatchIn(text)
-    fun isAdultSource(row: JSONObject): Boolean =
-        row.optBoolean("isAdult") || row.optBoolean("adult") ||
-            row.value("group").equals("premium", true) ||
-            isAdultText(row.value("name") + " " + row.value("categories"))
-    fun categories(row: JSONObject): List<String> {
-        if (isAdultSource(row)) return listOf("成人内容")
-        val labels = row.optJSONArray("categories")?.let { arr ->
-            (0 until arr.length()).map(arr::optString).filter(String::isNotBlank)
-        }.orEmpty()
-        return labels.ifEmpty { listOf("综合/待识别") }
     }
     fun builtIn(context: Context): List<JSONObject> =
         context.assets.open("vod_sources.json").bufferedReader().use { JSONArray(it.readText()).objects() }
@@ -64,19 +47,19 @@ internal object CtVodSources {
                 is String -> endpoint(obj)?.let { rows += name to json("url" to obj) }
                 is JSONObject -> {
                     val child = obj.opt("api_site")
-                    val adultChild = obj.opt("adult_api_site")
+                    val adults = obj.opt("adult_api_site")
+                    fun collection(value: Any?, adult: Boolean) {
+                        fun item(row: JSONObject, key: String) {
+                            collect(JSONObject(row.toString()).apply { if (adult) put("isAdult", true) }, key, depth + 1)
+                        }
+                        when (value) {
+                            is JSONObject -> value.keys().forEach { k -> value.optJSONObject(k)?.let { item(it, k) } }
+                            is JSONArray -> (0 until value.length()).forEach { i -> value.optJSONObject(i)?.let { item(it, "") } }
+                        }
+                    }
                     when {
-                        child != null || adultChild != null -> {
-                            fun group(value: Any?, adult: Boolean) {
-                                fun add(row: JSONObject, fallback: String) {
-                                    collect(JSONObject(row.toString()).apply { if (adult) put("isAdult", true) }, fallback, depth + 1)
-                                }
-                                when (value) {
-                                    is JSONObject -> value.keys().forEach { key -> value.optJSONObject(key)?.let { add(it, key) } }
-                                    is JSONArray -> value.objects().forEach { add(it, "") }
-                                }
-                            }
-                            group(child, false); group(adultChild, true)
+                        child != null || adults != null -> {
+                            collection(child, false); collection(adults, true)
                         }
                         obj.optJSONArray("sources") != null -> collect(obj.optJSONArray("sources"), depth = depth + 1)
                         obj.optJSONArray("sites") != null -> collect(obj.optJSONArray("sites"), depth = depth + 1)
@@ -100,22 +83,26 @@ internal object CtVodSources {
         val output = linkedMapOf<String, JSONObject>()
         for ((fallback, row) in rows) {
             // TVBox type 3 denotes an executable spider, not a MacCMS endpoint.
-            if ((row.has("type") && row.optString("type").lowercase() !in setOf("0", "1", "json", "xml", "maccms")) || row.has("jar") || row.has("spider")) continue
+            if ((row.has("type") && row.optString("type") !in setOf("0", "1")) || row.has("jar") || row.has("spider")) continue
             val addresses = row.optJSONArray("baseUrls")?.let { a -> (0 until a.length()).map(a::optString) }
-                ?: listOf(row.value("baseUrl").ifBlank { row.value("api") }.ifBlank { row.value("url") })
+                ?: listOf(row.value("api").ifBlank { row.value("baseUrl") }.ifBlank { row.value("url") })
             for (address in addresses) {
                 val url = endpoint(address) ?: continue
                 val id = key(address)
-                val identity = dedupKey(address) ?: continue
                 val name = row.value("name").ifBlank { fallback }.ifBlank { url.host }.take(80)
-                val adult = isAdultSource(row) || isAdultText(name)
-                if (identity in output) {
-                    if (adult) output[identity]?.put("isAdult", true)?.put("defaultEnabled", false)?.put("categories", JSONArray(listOf("成人内容")))
+                val adult = row.optBoolean("isAdult") || row.optBoolean("adult") ||
+                    row.value("group").equals("premium", true) || CtVodClient.isAdultLabel(name) ||
+                    row.optJSONArray("categories")?.let { a ->
+                        (0 until a.length()).any { CtVodClient.isAdultLabel(a.optString(it)) }
+                    } == true
+                if (id in output) {
+                    // An adult classification from any duplicate must not be lost.
+                    if (adult) output[id]?.put("isAdult", true)?.put("defaultEnabled", false)?.put("contentGroup", "成人内容")
                     continue
                 }
-                output[identity] = json("key" to id, "name" to "$name · ${url.host}", "url" to url.toString(),
+                output[id] = json("key" to id, "name" to "$name · ${url.host}", "url" to url.toString(),
                     "localVod" to true, "custom" to true, "isAdult" to adult,
-                    "defaultEnabled" to !adult, "categories" to JSONArray(if (adult) listOf("成人内容") else categories(row)), "protocol" to "maccms")
+                    "defaultEnabled" to !adult, "contentGroup" to if (adult) "成人内容" else "综合影视")
                 require(output.size <= MAX_SOURCES) { "单次最多导入 $MAX_SOURCES 个有效源" }
             }
         }
@@ -124,9 +111,11 @@ internal object CtVodSources {
     }
 }
 
-internal data class CtVodCategory(val id: String, val name: String)
-
-internal data class CtVodPageData(val videos: List<CtVideo>, val pageCount: Int)
+internal data class CtVodCategory(val id: String, val name: String, val parent: String = "")
+internal data class CtVodPageData(
+    val videos: List<CtVideo>, val pageCount: Int,
+    val genresByKey: Map<String, List<String>> = emptyMap()
+)
 
 /** MacCMS JSON and legacy XML endpoints, bounded responses and cancellable OkHttp calls. */
 internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
@@ -191,36 +180,73 @@ internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
         }
     }
 
-    suspend fun browse(source: JSONObject, page: Int, query: String = "", filterAdult: Boolean = false, category: String = ""): CtVodPageData {
-        if (filterAdult && CtVodSources.isAdultSource(source)) return CtVodPageData(emptyList(), 1)
+    private val categoryBlocks = LinkedHashMap<String, Set<String>>(32, 0.75f, true)
+    private fun knownAdultCategories(source: JSONObject, doc: JSONObject): Set<String> {
+        val key = CtVodSources.canonical(source.value("url")) ?: source.value("key")
+        return synchronized(categoryBlocks) {
+            if (rawCategories(doc).isNotEmpty()) {
+                categoryBlocks[key] = adultCategoryIds(doc)
+                if (categoryBlocks.size > 64) categoryBlocks.keys.firstOrNull()?.let { categoryBlocks.remove(it) }
+            }
+            categoryBlocks[key].orEmpty()
+        }
+    }
+    /** Categories are source-specific: their IDs are never shared across endpoints. */
+    suspend fun categories(source: JSONObject, filterAdult: Boolean = false): List<CtVodCategory> {
+        if (filterAdult && source.optBoolean("isAdult")) return emptyList()
+        val doc = document(source, mapOf("ac" to "list", "pg" to "1"))
+        knownAdultCategories(source, doc)
+        return parseCategories(doc, filterAdult)
+    }
+
+    suspend fun browse(source: JSONObject, page: Int, query: String = "", filterAdult: Boolean = false,
+                       category: String = ""): CtVodPageData {
+        if (filterAdult && source.optBoolean("isAdult")) return CtVodPageData(emptyList(), 1)
         val params = mutableMapOf("ac" to "detail", "pg" to page.coerceAtLeast(1).toString())
         if (query.isNotBlank()) params["wd"] = query
         if (category.isNotBlank()) params["t"] = category
         val doc = document(source, params)
-        val rows = doc.optJSONArray("list")?.objects().orEmpty().filterNot { filterAdult && isAdultRow(it) }
-        return CtVodPageData(rows.mapNotNull { normalize(it, source) }.distinctBy { it.key },
-            doc.optInt("pagecount", doc.optInt("pageCount", page)).coerceAtLeast(1))
-    }
-
-    suspend fun categories(source: JSONObject, filterAdult: Boolean = false): List<CtVodCategory> {
-        if (filterAdult && CtVodSources.isAdultSource(source)) return emptyList()
-        val doc = document(source, mapOf("ac" to "list", "pg" to "1"))
-        return categoryRows(doc, filterAdult)
+        val adultCategoryIds = knownAdultCategories(source, doc)
+        if (filterAdult && category in adultCategoryIds) return CtVodPageData(emptyList(), 1)
+        val rows = doc.optJSONArray("list")?.objects()?.filterNot { filterAdult &&
+            (isAdultRow(it) || it.value("type_id") in adultCategoryIds || it.value("type_id_1") in adultCategoryIds) }
+            ?: throw IOException("接口没有返回影片列表")
+        val pairs = rows.mapNotNull { row -> normalize(row, source)?.let { it to genres(row) } }.distinctBy { it.first.key }
+        return CtVodPageData(pairs.map { it.first },
+            doc.optInt("pagecount", doc.optInt("pageCount", page)).coerceAtLeast(1),
+            pairs.associate { it.first.key to it.second })
     }
 
     suspend fun detail(video: CtVideo, source: JSONObject, filterAdult: Boolean = false): CtDetail {
+        if (filterAdult && source.optBoolean("isAdult")) throw IOException("该来源已被内容过滤")
         val doc = document(source, mapOf("ac" to "detail", "ids" to video.id))
-        val row = doc.optJSONArray("list")?.objects()?.firstOrNull { it.value("vod_id") == video.id }
-            ?: throw IOException("该接口没有返回匹配的影片")
-        if (filterAdult && (CtVodSources.isAdultSource(source) || isAdultRow(row))) throw IOException("该内容已被成人内容过滤")
-        val episodes = episodes(row, source.value("url"))
+        fun match(payload: JSONObject): JSONObject? = payload.optJSONArray("list")?.objects()?.firstOrNull {
+            it.value("vod_id").ifBlank { it.value("id") } == video.id
+        }
+        var row = match(doc)
+        var blocked = knownAdultCategories(source, doc)
+        fun check(candidate: JSONObject?) {
+            if (filterAdult && candidate != null && (isAdultRow(candidate) || candidate.value("type_id") in blocked ||
+                        candidate.value("type_id_1") in blocked)) throw IOException("该影片已被内容过滤")
+        }
+        check(row)
+        if (row?.let { episodes(it, source.value("url")) }.orEmpty().isEmpty()) {
+            // Some XML collectors return a shallow record for detail but a playable record for videolist.
+            val legacy = try { document(source, mapOf("ac" to "videolist", "ids" to video.id)) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { null }
+            if (legacy != null) { blocked = blocked + knownAdultCategories(source, legacy); match(legacy)?.let { row = it } }
+        }
+        val filmRow = row ?: throw IOException("该接口没有返回匹配的影片")
+        check(filmRow)
+        val episodes = episodes(filmRow, source.value("url"))
         if (episodes.isEmpty()) throw IOException("该来源未提供可直接播放的 HTTP / HTTPS 媒体地址")
-        val normalized = normalize(row, source) ?: video
+        val normalized = normalize(filmRow, source) ?: video
         val film = ctWithDoubanSubject(normalized.copy(total = episodes.size,
             videoQuality = ctKnownLabel(normalized.videoQuality).ifBlank { video.videoQuality },
             audioQuality = ctKnownLabel(normalized.audioQuality).ifBlank { video.audioQuality }), video)
         return CtDetail(film, episodes, android.text.Html.fromHtml(
-            row.value("vod_content").ifBlank { row.value("vod_blurb") }, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim())
+            filmRow.value("vod_content").ifBlank { filmRow.value("vod_blurb") }, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim())
     }
     suspend fun test(source: JSONObject) { document(source, mapOf("ac" to "list", "pg" to "1")) }
 
@@ -229,10 +255,8 @@ internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
             val text = raw.trim().removePrefix("\uFEFF").trim()
             if (text.startsWith("{")) {
                 val data = JSONObject(text)
-                if (data.optJSONArray("list") == null) {
-                    if (data.optJSONArray("class") == null) throw IOException("不支持的接口响应")
-                    data.put("list", JSONArray())
-                }
+                if (data.optJSONArray("list") == null && data.optJSONArray("class") == null)
+                    throw IOException("不支持的接口响应")
                 return data
             }
             if (!text.startsWith("<") || text.contains("<!DOCTYPE", true) || text.contains("<!ENTITY", true))
@@ -245,19 +269,20 @@ internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
             }
             val doc = factory.newDocumentBuilder().parse(InputSource(StringReader(text)))
             val list = doc.getElementsByTagName("list").item(0) as? org.w3c.dom.Element
-            val categoryRoot = doc.getElementsByTagName("class").item(0) as? org.w3c.dom.Element
-            if (list == null && categoryRoot == null) throw IOException("XML 没有影片列表或分类")
+            val classNode = doc.getElementsByTagName("class").item(0) as? org.w3c.dom.Element
+            if (list == null && classNode == null) throw IOException("XML 没有影片列表或分类")
             val videos = list?.getElementsByTagName("video")
             val classes = JSONArray()
-            categoryRoot?.getElementsByTagName("ty")?.let { types ->
-                for (i in 0 until types.length) {
-                    val type = types.item(i) as? org.w3c.dom.Element ?: continue
-                    classes.put(json("type_id" to type.getAttribute("id"), "type_name" to type.textContent.trim()))
+            classNode?.getElementsByTagName("ty")?.let { nodes ->
+                for (i in 0 until nodes.length) {
+                    val ty = nodes.item(i) as? org.w3c.dom.Element ?: continue
+                    classes.put(json("type_id" to ty.getAttribute("id"), "type_name" to ty.textContent.trim(),
+                        "type_pid" to ty.getAttribute("pid")))
                 }
             }
             val rows = JSONArray()
             val names = mapOf("id" to "vod_id", "name" to "vod_name", "pic" to "vod_pic", "type" to "type_name",
-                "class" to "vod_class", "year" to "vod_year", "note" to "vod_remarks", "area" to "vod_area", "des" to "vod_content", "last" to "vod_time")
+                "class" to "vod_class", "tid" to "type_id", "year" to "vod_year", "note" to "vod_remarks", "area" to "vod_area", "des" to "vod_content", "last" to "vod_time")
             for (i in 0 until (videos?.length ?: 0)) {
                 val node = videos!!.item(i) as org.w3c.dom.Element
                 val row = JSONObject()
@@ -269,16 +294,37 @@ internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
             }
             return json("list" to rows, "class" to classes, "pagecount" to list?.getAttribute("pagecount")?.toIntOrNull())
         }
-        fun categoryRows(doc: JSONObject, filterAdult: Boolean): List<CtVodCategory> =
-            (doc.optJSONArray("class") ?: doc.optJSONArray("categories"))?.objects().orEmpty().mapNotNull { row ->
-                val id = row.value("type_id").ifBlank { row.value("id") }
-                val name = row.value("type_name").ifBlank { row.value("name") }
-                if (id.isBlank() || name.isBlank() || (filterAdult && CtVodSources.isAdultText(name))) null
-                else CtVodCategory(id, name)
-            }.distinctBy { it.id }.take(500)
+        private val adultLabel = Regex("🔞|18\\+|成人|情色|伦理|AV(?:专区|[-_ ])|三级片|福利片|色情|无码|有码|番号", RegexOption.IGNORE_CASE)
+        fun isAdultLabel(value: String): Boolean = adultLabel.containsMatchIn(value)
         private fun isAdultRow(row: JSONObject): Boolean =
             row.optBoolean("isAdult") || row.optBoolean("adult") ||
-                CtVodSources.isAdultText(row.value("type_name") + " " + row.value("vod_class"))
+                isAdultLabel(row.value("type_name") + " " + row.value("vod_class"))
+
+        private fun rawCategories(doc: JSONObject): List<CtVodCategory> =
+            doc.optJSONArray("class")?.objects().orEmpty().mapNotNull { row ->
+                val id = row.value("type_id").ifBlank { row.value("id") }
+                val name = row.value("type_name").ifBlank { row.value("name") }.trim()
+                if (id.isBlank() || id.length > 80 || name.isBlank()) null
+                else CtVodCategory(id, name.take(100), row.value("type_pid").ifBlank { row.value("pid") })
+            }.distinctBy { it.id }.take(1000)
+
+        private fun adultCategoryIds(doc: JSONObject): Set<String> {
+            val categories = rawCategories(doc)
+            val blocked = categories.filter { isAdultLabel(it.name) }.map { it.id }.toMutableSet()
+            // A category nested below an adult parent is also blocked.
+            while (blocked.addAll(categories.filter { it.parent in blocked }.map { it.id })) {
+                // Iterate until descendants at every depth have been considered.
+            }
+            return blocked
+        }
+        fun parseCategories(doc: JSONObject, filterAdult: Boolean = false): List<CtVodCategory> {
+            val blocked = if (filterAdult) adultCategoryIds(doc) else emptySet()
+            return rawCategories(doc).filterNot { it.id in blocked }
+        }
+
+        private fun genres(row: JSONObject): List<String> =
+            row.value("vod_class").split(Regex("[,，、;/；|\\s]+"))
+                .map(String::trim).filter { it.isNotBlank() && it.length <= 40 }.distinct().take(20)
         fun normalize(row: JSONObject, source: JSONObject): CtVideo? {
             val id = row.value("vod_id").ifBlank { row.value("id") }
             val title = row.value("vod_name").ifBlank { row.value("name") }
@@ -287,7 +333,7 @@ internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
                 .takeIf { row.value("vod_pic").isNotBlank() }.orEmpty()
             return CtVideo.parse(json("sourceKey" to source.value("key"), "sourceName" to source.value("name"),
                 "vodId" to id, "title" to title, "cover" to cover, "year" to row.value("vod_year"),
-                "typeName" to listOf(row.value("type_name"), row.value("vod_class")).filter(String::isNotBlank).distinct().joinToString(" · "), "area" to row.value("vod_area"),
+                "typeName" to row.value("type_name"), "area" to row.value("vod_area"),
                 "remarks" to row.value("vod_remarks"), "vod_douban_id" to row.value("vod_douban_id"),
                 "rating" to row.value("vod_score"), "summary" to row.value("vod_blurb")))
         }

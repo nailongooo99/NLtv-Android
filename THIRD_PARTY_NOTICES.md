@@ -219,8 +219,3 @@ be imported without installing the Qt GUI stack.
   通过独立 rootless Podman 服务运行，仅供服务端检索公开 B 站目录；不复制其源码或打包进 APK。
   官方镜像固定为 `docker.io/searxng/searxng@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581`。
 - Podman，Apache-2.0，https://github.com/containers/podman ，仅为部署运行时，不打包进 APK。
-
-
-## NLtv Android native UI (current)
-
-- COUI-Kit 2.3.0 (coui-ui, coui-icons), compose-coui-ui contributors, Apache-2.0. https://github.com/suqi8/coui — license from the supplied 2.3.0 source archive: android-native/app/src/main/assets/licenses/coui-2.3.0-LICENSE.txt. The older native reference module is retained but not included in this build.

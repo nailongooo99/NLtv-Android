@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -185,7 +186,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
                     Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onClose) { Icon(ctIconPainter(R.drawable.ic_back), "关闭") }
+                    IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_back), "关闭") }
                     Text(
                         "网页登录哔哩哔哩",
                         style = CtTheme.typography.titleMedium,
@@ -196,7 +197,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
                         Text(if (verifying) "验证中…" else "验证登录")
                     }
                     IconButton(onClick = { status = null; web?.reload() }) {
-                        Icon(ctIconPainter(R.drawable.ic_refresh), "刷新")
+                        Icon(painterResource(R.drawable.ic_refresh), "刷新")
                     }
                 }
             }

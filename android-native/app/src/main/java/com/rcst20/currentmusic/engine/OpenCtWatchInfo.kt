@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,7 +106,7 @@ internal fun CtWatchInfo(
                                 contentColor = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurfaceVariant
                             )
                         ) {
-                            Icon(ctIconPainter(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
+                            Icon(painterResource(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
                         }
                     }
                 }
@@ -151,13 +152,13 @@ internal fun CtWatchInfo(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(ctIconPainter(R.drawable.ic_tv), null, Modifier.size(22.dp), tint = CtTheme.colorScheme.primary)
+                        Icon(painterResource(R.drawable.ic_tv), null, Modifier.size(22.dp), tint = CtTheme.colorScheme.primary)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("播放来源", style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant)
                             Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                         }
                         Text("切换", style = CtTheme.typography.labelLarge, color = CtTheme.colorScheme.primary)
-                        Icon(ctIconPainter(R.drawable.ic_refresh), null, Modifier.size(17.dp), tint = CtTheme.colorScheme.primary)
+                        Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(17.dp), tint = CtTheme.colorScheme.primary)
                     }
                 }
             }

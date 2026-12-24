@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +75,7 @@ internal fun CtStatusBadge(label: String, tone: CtStatusTone, modifier: Modifier
     }
 }
 
-/** COUI-Kit card surfaces. */ 
+/** Material 3 card surfaces. */ 
 @Composable
 internal fun CtSurfaceCard(
     modifier: Modifier = Modifier,
@@ -105,7 +106,7 @@ internal fun CtEmptyState(
         ) {
             Surface(shape = CircleShape, color = CtTheme.colorScheme.secondaryContainer) {
                 Icon(
-                    ctIconPainter(icon), null,
+                    painterResource(icon), null,
                     Modifier.padding(14.dp).size(26.dp),
                     tint = CtTheme.colorScheme.onSecondaryContainer
                 )
@@ -144,16 +145,16 @@ internal fun CtSearchBar(
         placeholder = placeholder,
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
-        leadingIcon = { Icon(ctIconPainter(R.drawable.ic_search), null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) },
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (value.isNotEmpty()) {
                     IconButton(onClick = onClear) {
-                        Icon(ctIconPainter(R.drawable.ic_clear), "清空", Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.ic_clear), "清空", Modifier.size(18.dp))
                     }
                 }
                 IconButton(onClick = onSubmit) {
-                    Icon(ctIconPainter(R.drawable.ic_search), "搜索", Modifier.size(19.dp), tint = colors.primary)
+                    Icon(painterResource(R.drawable.ic_search), "搜索", Modifier.size(19.dp), tint = colors.primary)
                 }
             }
         },
@@ -186,7 +187,7 @@ internal fun CtTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(ctIconPainter(R.drawable.ic_back), "返回") }
+            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "返回") }
         }
         leading()
         Spacer(Modifier.weight(1f))
@@ -232,7 +233,7 @@ internal fun CtExpandableText(text: String, collapsedLines: Int = 4) {
     }
 }
 
-/** COUI-Kit film poster card with progress and metadata. */
+/** Material 3 film poster card with progress and metadata. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CtPosterCard(
@@ -251,8 +252,8 @@ internal fun CtPosterCard(
     else video.meta.replace(Regex("评分[ ]*[0-9]+(?:[.][0-9]+)?"), "").trim(' ', '·')
     val interaction = remember { MutableInteractionSource() }
     val clickModifier = if (onLongClick != null) {
-        Modifier.combinedClickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, onClick = click, onLongClick = onLongClick)
-    } else Modifier.clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, onClick = click)
+        Modifier.combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = click, onLongClick = onLongClick)
+    } else Modifier.clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = click)
     val posterShape = androidx.compose.foundation.shape.RoundedCornerShape(CtDimens.PosterRadius)
     Card(
         modifier = modifier.engineFocusRing(posterShape).clip(posterShape).then(clickModifier),
@@ -267,7 +268,7 @@ internal fun CtPosterCard(
 
         ) {
             Icon(
-                ctIconPainter(R.drawable.ic_tv), null,
+                painterResource(R.drawable.ic_tv), null,
                 Modifier.align(Alignment.Center).size(28.dp),
                 tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .36f)
             )
@@ -386,8 +387,8 @@ internal fun CtEpisodeCell(
         selected = selected, onClick = onClick, modifier = modifier.heightIn(min = 48.dp).semantics {
             contentDescription = if (count == 1) "播放正片" else "播放第 ${index + 1} 集"
         },
-        label = if (count == 1) "正片" else (index + 1).toString().padStart(2, '0'),
-        leadingIcon = if (selected) ({ Icon(ctIconPainter(R.drawable.ic_play), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null
+        label = { Text(if (count == 1) "正片" else (index + 1).toString().padStart(2, '0'), maxLines = 1) },
+        leadingIcon = if (selected) ({ Icon(painterResource(R.drawable.ic_play), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null
     )
 }
 
