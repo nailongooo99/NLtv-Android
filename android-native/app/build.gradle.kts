@@ -9,20 +9,6 @@ android {
         version = release(37) { minorApiLevel = 0 }
     }
 
-    val signingFile = providers.environmentVariable("ENGINE_KEYSTORE_FILE")
-    val signingPassword = providers.environmentVariable("ENGINE_KEYSTORE_PASSWORD")
-    signingConfigs {
-        if (signingFile.isPresent && signingPassword.isPresent) {
-            create("engineProduction") {
-                storeFile = file(signingFile.get())
-                storePassword = signingPassword.get()
-                keyAlias = "engine-pocket"
-                keyPassword = signingPassword.get()
-                storeType = "PKCS12"
-            }
-        }
-    }
-
     defaultConfig {
         applicationId = "com.rcst20.currentmusic.engine"
         minSdk = 26
@@ -38,7 +24,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("engineProduction")
+            // Always produce an unsigned Release APK, never use debug or production keys.
+            signingConfig = null
         }
     }
 
