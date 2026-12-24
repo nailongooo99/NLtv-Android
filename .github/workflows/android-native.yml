@@ -62,7 +62,9 @@ jobs:
         run: |
           set -euo pipefail
           # Release explicitly has no signing config; R8 full mode is the AGP default.
-          ./gradlew --no-daemon :app:assembleRelease
+          # GitHub web uploads/ZIP extraction can discard the executable bit.
+          # Bash can read the wrapper without requiring chmod or Git file-mode changes.
+          bash ./gradlew --no-daemon :app:assembleRelease
 
       - name: Verify and prepare unsigned APK
         shell: bash

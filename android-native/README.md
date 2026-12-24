@@ -27,7 +27,7 @@ APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，反混淆�
 
 仓库仅保留 `.github/workflows/android-native.yml`，工作流名称为 NLtv - R8 Full Release。
 向任意分支推送代码会触发构建，也可在 Actions 页手动运行（workflow_dispatch；工作流需存在于默认分支）。
-无需创建 Environment、Secrets 或配置签名文件。仅运行生产 Release 构建，并验证 R8 mapping、APK 结构及未签名状态。
+无需创建 Environment、Secrets 或配置签名文件。GitHub 工作流使用 `bash ./gradlew` 启动 Gradle Wrapper，避免 ZIP 解压或网页上传后丢失执行权限（exit 126）。仅运行生产 Release 构建，并验证 R8 mapping、APK 结构及未签名状态。
 成功后，在该次 Actions 运行记录的 Artifacts 下载 `NLtv-production`，包内只有 `NLtv-release-unsigned.apk`。不会上传 Debug APK、文档、Windows 等其他构建产物。
 
 ## 验收
@@ -48,3 +48,7 @@ APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，反混淆�
 ## R8 Full 未签名生产工作流（修订版）
 
 本次仅删除 6 个无关工作流、替换 1 个 Android 生产工作流、调整 Release 签名配置及本说明。其余 721 个文件与上次交付源码逐字节相同。通过 YAML 结构、Shell 语法和模拟产物检查（未签名模拟包通过；已签名模拟包或缺少 R8 标记时拒绝）。再次执行 Gradle Release 构建，仍因下载 Gradle 9.3.1 的网络不可达而未进入实际编译；当前 ZIP 不包含已构建 APK。
+
+## GitHub Runner 执行权限修复
+
+已依据实际构建日志复现 `./gradlew: Permission denied`（0644 权限、exit 126）。改为 `bash ./gradlew --no-daemon :app:assembleRelease` 后，在相同的 0644 权限下测试已进入 Gradle Wrapper 的下载阶段；同时新增 `android-native/.gitattributes` 以保证 Linux Wrapper 的 LF 换行。当前环境的 Gradle 下载仍因网络限制失败，尚未验证完整编译。
