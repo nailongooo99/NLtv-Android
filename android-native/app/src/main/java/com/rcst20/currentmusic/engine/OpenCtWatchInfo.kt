@@ -16,17 +16,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 
 /** Read labels from the selected tracks; no quality is inferred from a title or total bitrate. */
 internal data class CtPlaybackFormat(val video: String = "", val audio: String = "") {
     val summary get() = listOf(video, audio).filter(String::isNotBlank).joinToString(" · ")
 }
 
+/** Read only the selected audio track of the video player; never infer audio metadata from unselected tracks. */
+internal fun Tracks.selectedAudio(): Format? {
+    for (group in groups) {
+        if (group.type != C.TRACK_TYPE_AUDIO) continue
+        for (index in 0 until group.length) {
+            if (group.isTrackSelected(index)) return group.getTrackFormat(index)
+        }
+    }
+    return null
+}
+
 internal fun ctPlaybackInfo(player: Player): CtPlaybackFormat {
     val size = player.videoSize
-    val audio = player.currentTracks.selectedAudio()
+    val audio: Format? = player.currentTracks.selectedAudio()
     val codec = when (audio?.sampleMimeType) {
         MimeTypes.AUDIO_AAC -> "AAC"
         MimeTypes.AUDIO_E_AC3_JOC -> "杜比全景声"

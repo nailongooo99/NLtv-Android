@@ -52,3 +52,7 @@ APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，反混淆�
 ## GitHub Runner 执行权限修复
 
 已依据实际构建日志复现 `./gradlew: Permission denied`（0644 权限、exit 126）。改为 `bash ./gradlew --no-daemon :app:assembleRelease` 后，在相同的 0644 权限下测试已进入 Gradle Wrapper 的下载阶段；同时新增 `android-native/.gitattributes` 以保证 Linux Wrapper 的 LF 换行。当前环境的 Gradle 下载仍因网络限制失败，尚未验证完整编译。
+
+## Kotlin 影视音轨查询编译修复（Fix2）
+
+在实际 GitHub Actions 中已进入 `compileReleaseKotlin`，编译器报告 `OpenCtWatchInfo.kt` 缺少 `Tracks.selectedAudio()`，后续类型推断错误均由此相关。原始项目将这个共享帮助函数放在已移除的音乐 PlaybackService 中。原样恢复该函数到影视播放信息模块，显式限定返回 `Format?`，并增加 Media3 选中音轨的 Android 回归测试。静态检查未发现其他已删除的 Kotlin 扩展函数调用。当前本地环境无法下载 Gradle，完整编译及新增设备测试仍待运行。保持单工作流、Bash Wrapper、未签名和 R8 Full 配置不变。
