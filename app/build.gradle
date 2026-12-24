@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def webVersion = (rootProject.file('web/src/version.js').text =~ /name: '([^']+)', code: (\d+)/)[0]
+
+android {
+    namespace 'com.rcst20.currentmusic'
+    compileSdk 37
+    compileSdkMinor 0
+
+    defaultConfig {
+        applicationId 'com.rcst20.currentmusic'
+        minSdk 24
+        targetSdk 34
+        versionCode providers.gradleProperty('cmVersionCode').getOrElse(webVersion[2]).toInteger()
+        versionName providers.gradleProperty('cmVersionName').getOrElse(webVersion[1])
+    }
+}
+
+if (providers.gradleProperty('cmBuildDir').isPresent()) {
+    layout.buildDirectory.set(file(providers.gradleProperty('cmBuildDir').get()))
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.11.1'
+}

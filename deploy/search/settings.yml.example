@@ -1,0 +1,39 @@
+# SearXNG is an independent AGPL service; never place Bilibili credentials here.
+use_default_settings:
+  engines:
+    keep_only: [google, bing, duckduckgo, yahoo, brave, baidu, sogou, 360search, mojeek]
+general:
+  debug: false
+  instance_name: CurrentMusic internal catalog search
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: zh-CN
+  formats: [json]
+server:
+  secret_key: CHANGE_ME_WITH_RANDOM_LOCAL_SECRET
+  limiter: false
+  public_instance: false
+  image_proxy: false
+outgoing:
+  request_timeout: 5.0
+  max_request_timeout: 7.0
+engines:
+  - name: google
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: baidu
+    disabled: false
+  - name: sogou
+    disabled: false
+  - name: 360search
+    disabled: false
+  - name: mojeek
+    disabled: false

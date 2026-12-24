@@ -1,0 +1,125 @@
+ID,阶段,对齐性质,优先级,角色,平台,Web入口,用户任务,原生实现,Web证据,原生证据,缺口与完成标准,执行批次,运行验收
+AUTH-01,1,Web 功能对齐,P0,用户,站内,#/user,邮箱或短信验证码注册,代码已接入,pages/user.js:renderAuth,MainActivity.kt:AuthForm,保留现有流程；补账号唯一 ID 与统一失效状态，行为仍待验收,A2,待实际使用证据
+AUTH-02,1,Web 功能对齐,P0,用户,站内,#/user,密码与邮箱验证码登录,代码已接入,pages/user.js:renderAuth,MainActivity.kt:AuthForm,保留现有流程；补账号唯一 ID 与统一失效状态，行为仍待验收,A2,待实际使用证据
+AUTH-03,1,Web 功能对齐,P0,用户,站内,#/user,TOTP、恢复码和密保登录挑战,代码已接入,twofactor.js;pages/security-question.js,EngineApi.kt:verify,保留现有流程；补账号唯一 ID 与统一失效状态，行为仍待验收,A2,待实际使用证据
+AUTH-04,1,Web 功能对齐,P0,用户,站内,#/user,未登录找回密码,代码已接入,pages/user.js:renderAuth,EngineViewModel.kt:reset,保留现有流程；补账号唯一 ID 与统一失效状态，行为仍待验收,A2,待实际使用证据
+AUTH-05,1,Web 功能对齐,P0,用户,站内,#/user,会话恢复、过期提示和退出,代码已接入,api.js:auth,SessionVault.kt;EngineViewModel.kt:endSession,保留现有流程；补账号唯一 ID 与统一失效状态，行为仍待验收,A2,待实际使用证据
+AUTH-06,1,Web 功能对齐,P0,用户,QQ,#/qqmusic,扫码登录、等待、取消、过期和断开,代码已接入,qq-login.js,EngineViewModel.kt:openQq/startQq/disconnectQq,核对退出、换号与播放授权边界，不持久保存可转用上游凭据,B1,待实际使用证据
+PLAY-01,1,Web 功能对齐,P0,用户,网易云、酷狗、QQ、B站,#/search,歌曲搜索、分页和点播,代码已接入,pages/search.js;pages/qqmusic.js,EngineApi.kt:search;MainActivity.kt:SearchPanel,四平台按各自能力分别记录；不把统一页签视为平台全部功能完成,B1,待实际使用证据
+PLAY-02,1,Web 功能对齐,P1,用户,B站,#/search;#/bilibili/mv/:id,BV 分 P 列表与音轨切换,未接入,pages/search.js;pages/bilibili.js,EngineApi.kt:Track（仅曲目标识）；MainActivity.kt:Subpage,补视频详情、分 P 选择、标题与音轨映射；当前没有独立分 P 选择界面,C3,待实际使用证据
+PLAY-03,1,Web 功能对齐,P0,用户,全平台,播放器,播放暂停、进度跳转、上一首和下一首,代码已接入,player.js,EngineRuntime.kt:toggle/move/seek;QueueSessionPlayer.kt,A1 统一应用和系统控制；行为证据待实际使用记录,A1,待实际使用证据
+PLAY-04,1,Android 等效实现,P0,用户,全平台,播放器,后台、通知与锁屏的完整队列控制,代码已接入,player.js;player-ui.js,QueueSessionPlayer.kt;PlaybackService.kt;EngineRuntime.kt,A1 已暴露完整逻辑队列与系统跳曲动作；后台、通知、锁屏和蓝牙运行表现待验收,A1,待实际使用证据
+PLAY-05,1,Web 功能对齐,P0,用户,全平台,播放器,票据刷新、网络重试与降档说明,代码已接入,songurl.js;player.js,EngineRuntime.kt:play/recoverNetwork/recoverSpatial,A1 迁移并保留恢复链路；取流中暂停遵循最新播放意图；真实上游仍待验收,A1,待实际使用证据
+PLAY-06,1,Web 功能对齐,P0,用户,网易云、酷狗、B站,播放器/音质,原生或关联 B 站杜比音源选择和实际来源展示,部分接入,songurl.js;android-atmos.js,PlaybackService.kt:supportsJoc;EngineViewModel.kt:onTracksChanged,取流、JOC 音轨选择与接收端 Atmos 输出分开登记；当前缺真实输出证据,X,缺少兼容真机与接收端证据
+QUALITY-01,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 dolby,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,缺少兼容真机与接收端证据
+QUALITY-02,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 vivid,受阻,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,仍禁用并发送 supportsVivid=0；2026-12-05 用户确认暂无可分发 SDK/授权，先完成其他功能；不得以降档替代臻音支持,X,暂缓：缺可分发 AV3A SDK/授权及样本证据
+QUALITY-03,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 jymaster,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-04,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 sky,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-05,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 jyeffect,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-06,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 hires,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-07,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 lossless,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-08,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 exhigh,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-09,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 higher,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-10,1,音质逐档登记,P0,用户,网易云,播放器/音质,手动音质 standard,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-11,1,音质逐档登记,P0,用户,酷狗,播放器/音质,手动音质 lossless,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-12,1,音质逐档登记,P0,用户,酷狗,播放器/音质,手动音质 exhigh,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-13,1,音质逐档登记,P0,用户,酷狗,播放器/音质,手动音质 standard,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-14,1,音质逐档登记,P0,用户,QQ,播放器/音质,手动音质 lossless,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-15,1,音质逐档登记,P0,用户,QQ,播放器/音质,手动音质 exhigh,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-16,1,音质逐档登记,P0,用户,QQ,播放器/音质,手动音质 standard,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+QUALITY-17,1,音质逐档登记,P0,用户,B站,播放器/音质,手动音质 dolby,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,缺少兼容真机与接收端证据
+QUALITY-18,1,音质逐档登记,P0,用户,B站,播放器/音质,手动音质 standard,代码已接入,songurl.js;music-platform.js,EngineApi.kt:Provider/resolve;EngineViewModel.kt:quality,需分别记录取流档位、实际编码、播放与输出；菜单枚举和构建成功均不能替代真实样本证据,X,待授权真实样本的使用证据
+ACCOUNT-01,2,Web 功能对齐,P0,用户,站内,#/welcome,新用户欢迎、安全引导与重看引导,代码已接入,pages/welcome.js;auth-flow.js,AccountUi.kt:WelcomePage;MainActivity.kt,A2 已接按账号首次引导、跳过、安全入口和重看；运行待验收,A2,待实际使用证据
+ACCOUNT-02,2,Web 功能对齐,P0,用户,站内,#/user,账号完整资料、唯一 ID 与权限模型,代码已接入,pages/user.js:renderProfile,EngineApi.kt:User/parseUser;EngineRuntime.kt:refreshStaffPermissions,A2 已保留基础资料、角色及服务端管理权限，客户端不代替服务端授权；运行待验收,A2,待实际使用证据
+ACCOUNT-03,2,Web 功能对齐,P0,用户,站内,#/user,昵称、头像和个人资料修改,代码已接入,pages/user.js:renderProfile,AccountUi.kt:ProfileEditor;AccountApi.kt,A2 已接头像选择/缩放上传、昵称、简介及公开范围写入；运行待验收,A2,待实际使用证据
+ACCOUNT-04,2,Web 功能对齐,P0,用户,站内,#/settings,绑定邮箱与已登录修改密码,代码已接入,pages/settings.js;api.js,AccountUi.kt:EmailEditor/PasswordEditor;AccountApi.kt,A2 已接绑定/换绑邮箱、验证码冷却和原密码/邮箱验证码改密；运行待验收,A2,待实际使用证据
+ACCOUNT-05,2,Web 功能对齐,P0,用户,站内,#/two-factor;#/security-question,启停两步验证、恢复码与密保管理,代码已接入,twofactor.js;pages/security-question.js,SecurityUi.kt:TotpEditor/QuestionEditor;AccountApi.kt,A2 已接验证器和密保启停、互斥、一次性恢复码展示；真实安全操作待验收,A2,待实际使用证据
+ACCOUNT-06,2,Web 功能对齐,P0,用户,站内,#/passkeys,通行密钥注册、登录与撤销,代码已接入,passkeys.js,PasskeyBridge.kt;SecurityUi.kt:PasskeyEditor;EngineRuntime.kt:loginPasskey,A2 已接原生通行密钥登录/绑定/撤销，生产 DAL 与 Origin 映射已部署；设备凭据交互待验收,A2,待实际使用证据
+ACCOUNT-07,2,Web 功能对齐,P0,用户,站内,#/settings,设备列表与单个会话退出,代码已接入,pages/settings.js,PassportUi.kt:AccountDevices;AccountApi.kt,A2 补全设备/平台/登录与最近使用时间，保留单设备退出；运行待验收,A2,待实际使用证据
+ACCOUNT-08,2,Web 功能对齐,P0,用户,站内,#/settings,退出其他设备与完整会话管理,代码已接入,pages/settings.js,PassportUi.kt:AccountDevices;AccountApi.kt:revokeOthers,A2 已接退出其他设备、确认和重新读取；运行待验收,A2,待实际使用证据
+ACCOUNT-09,2,Web 功能对齐,P0,用户,站内,#/passport/authorize;#/settings,通行证授权、回跳与授权撤销,代码已接入,pages/passport.js;pages/settings.js,PassportUi.kt:GrantsPage/AuthorizationPage;AccountApi.kt:AuthorizationRequest,A2 已接授权清单/撤销、原生同意页、官方链接和显式原生 scheme、已核准 HTTPS 回跳；跨应用待验收,A2,待实际使用证据
+ACCOUNT-10,2,Web 功能对齐,P1,用户,站内,#/settings,通行证身份和开发者应用管理,未接入,pages/settings.js;pages/passport.js,MainActivity.kt:SettingsPage,按 Web 的开发者入口及角色能力接入，文档阅读不等于应用管理,D3,待实际使用证据
+BIND-01,2,Web 功能对齐,P1,用户,网易云,#/account;#/user,短信验证码绑定、状态读取与解绑,代码已接入,pages/account.js,Browse.kt:connection/sendBindingCode/bindPhone/unbind,保留现有基本绑定；补状态失效后的统一刷新,B1,待实际使用证据
+BIND-02,2,Web 功能对齐,P1,用户,网易云,#/account,二维码绑定、登录态刷新、同步和完整上游资料,未接入,pages/account.js,Browse.kt:connection（仅基本状态）,补 QR 等待与取消、刷新、同步报告；不导出上游 cookie,B1,待实际使用证据
+BIND-03,2,Web 功能对齐,P1,用户,酷狗,#/user,验证码绑定、状态读取和解绑,代码已接入,kugou-account.js,Browse.kt:connection/bindPhone/unbind,核对启用状态和上游账号切换后的曲库刷新,B1,待实际使用证据
+LIB-01,2,Web 功能对齐,P0,用户,网易云、酷狗,#/library,来源切换、歌单列表和分页,代码已接入,pages/library.js;library-v2.js,LibraryUi.kt:CloudPage;LibraryClient.kt:playlists,按账号默认解析具体来源后分页读取；临时筛选保留，列表写入后刷新,A3,未运行测试；待实际使用反馈
+LIB-02,2,Web 功能对齐,P0,用户,网易云、酷狗,#/settings;#/library,歌单及收藏来源偏好的跨端保存,代码已接入,library-v2.js;pages/settings.js,LibraryClient.kt:preferences/savePreferences;LibraryDialogs.kt:LibraryPreferencesDialog,设置页和曲库页读取及保存服务端 auto/native/aggregate；只提交改变的平台，保留其他平台偏好,A3,未运行测试；待实际使用反馈
+LIB-03,2,Web 功能对齐,P0,用户,全平台,#/library/playlist/:id,歌单详情和分页点播,代码已接入,pages/library-playlist.js,LibraryClient.kt:detail/allTracks;LibraryDetailUi.kt:CloudDetailPage,解析 editable/shared/liked；聚合跨页版本一致，完整播放先加载全部曲目；队列容量仍为 500 首,A3,未运行测试；待实际使用反馈
+LIB-04,2,Web 功能对齐,P0,用户,网易云、酷狗,#/library,新建歌单,代码已接入,pages/library.js,LibraryClient.kt:create;LibraryUi.kt:PlaylistForm,按明确来源创建，遵循默认来源 writable 和平台绑定；导入仍落到聚合曲库,A3,未运行测试；待实际使用反馈
+LIB-05,2,Web 功能对齐,P0,用户,全平台,#/library/playlist/:id,歌单资料编辑、删除和可编辑权限,代码已接入,pages/library-playlist.js;pages/library.js,LibraryClient.kt:edit/delete;LibraryDialogs.kt:EditPlaylistDialog,原生编辑名称/简介与确认删除；只读与内置红心歌单不提供写入口，聚合写入带 version,A3,未运行测试；待实际使用反馈
+LIB-06,2,Web 功能对齐,P0,用户,全平台,曲目操作,歌曲加入歌单,代码已接入,player-ui.js:addToPlaylist,LibraryClient.kt:add;LibraryTrackActions.kt:TrackActions,聚合/平台目标选择，过滤只读歌单；提交前重读权限与版本，聚合重复曲目不改原位置，冲突须显式刷新,A3,未运行测试；待实际使用反馈
+LIB-07,2,Web 功能对齐,P0,用户,全平台,#/library/playlist/:id,移除曲目、批量操作及顺序保存,代码已接入,pages/library-playlist.js;library-order.js,LibraryClient.kt:remove/order/allTracks;LibraryDetailUi.kt;LibraryDialogs.kt:PlaylistOrderSheet,每批最多 50 首移除；全量加载后调整并保存曲序，阻止不完整/重复/版本冲突的排序；不自动覆盖并发修改,A3,未运行测试；待实际使用反馈
+LIB-08,2,Web 功能对齐,P0,用户,网易云、酷狗,#/library/favorites,收藏列表、加入与移出我喜欢,代码已接入,pages/library-playlist.js;library-v2.js,LibraryClient.kt:favorite/setFavorite;LibraryTrackActions.kt,先确认实际来源与红心状态再写入；当前操作冻结具体来源，只读来源禁止写入，成功后刷新列表,A3,未运行测试；待实际使用反馈
+LIB-09,2,Web 功能对齐,P0,用户,全平台,#/library/import,链接导入与导入结果,代码已接入,pages/library-import.js,LibraryClient.kt:importPlaylist;LibraryUi.kt:PlaylistForm,链接导入返回目标歌单、跳过数量；同一对话框内同一输入重试复用 UUID；账号源歌单选择留 B1,A3,未运行测试；待实际使用反馈
+LIB-10,2,Web 功能对齐,P1,用户,全平台,#/library/import,选择账号内源歌单导入,未接入,pages/library-import.js,Browse.kt:importPlaylist（仅 URL）,接 sourceId 列表、分页、QQ 授权和重复提交语义,B1,待实际使用证据
+LIB-11,2,Web 功能对齐,P0,用户,站内,#/library/shared/:id,分享开关、分享链接与他人只读访问,代码已接入,pages/library-playlist.js,LibraryClient.kt:sharedPlaylistId;EngineRuntime.kt:sharedPlaylistDetail;LibraryDialogs.kt:PlaylistShareDialog,聚合分享开关确认、复制与系统分享；登录前后均可粘贴官方分享链接/编号，只读分页不发送 Bearer；自动深链留 E2,A3,未运行测试；待实际使用反馈
+DISC-01,2,Web 功能对齐,P1,用户,网易云、酷狗,#/home;#/daily,每日推荐、新歌、猜你喜欢和推荐歌单,部分接入,pages/home.js;pages/home-sections.js;pages/home-cmx.js,Browse.kt:home;BrowseUi.kt:HomePage,现有若干推荐区块；对齐 Web 的区块内容和入口，不按卡片数认定完整,B1,待实际使用证据
+DISC-02,2,Web 功能对齐,P1,用户,网易云、酷狗,#/search,热搜、搜索联想、分类搜索和分页,代码已接入,pages/search.js;kugou.js,Browse.kt:discover/suggestions/search,当前 NCM/酷狗热搜与联想已有；其他平台按 Web 支持项单列，不强行承诺同等能力,B1,待实际使用证据
+DISC-03,2,Web 功能对齐,P1,用户,网易云、酷狗、QQ,#/artist/:id;#/album/:id;#/pl/:id;#/qqmusic,歌手、专辑和歌单完整详情,部分接入,pages/artist.js;pages/album.js;pages/playlist.js;pages/qqmusic.js,Browse.kt:detail;BrowseUi.kt:CatalogDetailPage,当前统一封面与歌曲列表；补介绍、热门、专辑、关注、评论等各实体子流程,B1,待实际使用证据
+DISC-04,2,Web 功能对齐,P1,用户,网易云,#/song/:id,歌曲详情、百科、版本与相关资源,未接入,pages/song.js;songinfo.js;wiki.js,MainActivity.kt:Subpage;EngineApi.kt:Track,接完整元数据、版本、相关资源和权限操作,B1,待实际使用证据
+DISC-05,2,Web 功能对齐,P1,用户,网易云、酷狗,#/ncmpl/:id;#/kugou/charts,榜单和榜单详情,部分接入,pages/playlist.js;pages/kugou-discover.js,Browse.kt:discover/detail,已有榜单入口；核对榜单专用详情、分页与平台差异,B1,待实际使用证据
+DISC-06,2,Web 功能对齐,P1,用户,网易云,#/artists;#/followed,歌手分类、关注和取消关注,未接入,pages/artists.js;pages/followed.js,MainActivity.kt:Subpage,补分类与关注读写，不能以歌手搜索替代,B2,待实际使用证据
+DISC-07,2,Web 功能对齐,P1,用户,网易云、酷狗,#/style/:id;#/albums;#/plaza,曲风、新碟、歌单广场和分类筛选,未接入,pages/style.js;pages/albums.js;pages/plaza.js,MainActivity.kt:Subpage,按 Web 和各平台实际开放的分类与分页接入,B2,待实际使用证据
+DISC-08,2,Web 功能对齐,P1,用户,网易云、酷狗,#/radio;#/podcast,私人漫游、FM、电台和播客订阅,部分接入,pages/radio.js;pages/podcast.js,Browse.kt:heart;EngineRuntime.kt:extendHeart;PlayModeButton.kt,0.2.13 接网易云心动及酷狗漫游续播；独立 FM/电台/播客详情和订阅仍待 B2,B2,未运行测试；待实际使用反馈
+DISC-09,2,Web 功能对齐,P1,用户,酷狗,#/kugou/podcast/:id,酷狗有声节目与节目分页,未接入,pages/kugou-podcast.js,MainActivity.kt:Subpage,补栏目与节目列表并复用服务持有队列,B2,待实际使用证据
+HIST-01,2,Web 功能对齐,P1,用户,网易云、酷狗,#/footprint;#/home,历史、足迹、排行和唱片墙,部分接入,pages/footprint.js;pages/home.js,Browse.kt:home（仅 recent）,只有首页最近播放展示；补完整历史页面与筛选，不计为足迹全覆盖,B2,待实际使用证据
+HIST-02,2,Web 功能对齐,P1,用户,站内,播放器;#/footprint,播放历史写入与跨端同步,未接入,playback-checkpoint.js;player.js,EngineViewModel.kt:play/updatePlayer,接播放记录和同步规则、账号隔离及失败重试；不把读取 recent 当作写入,B2,待实际使用证据
+HIST-03,2,Web 功能对齐,P1,用户,站内,#/search,搜索历史保存、删除与跨端同步,未接入,pages/search.js;api.js,MainActivity.kt:SearchPanel（无历史管理）,接搜索历史读写和清空，遵守账号隔离,B1,待实际使用证据
+ASSET-01,2,Web 功能对齐,P1,用户,网易云,#/assets,音乐资产统计与详情,未接入,pages/assets.js,MainActivity.kt:Subpage,按 Web 展示统计及可访问资源,B2,待实际使用证据
+ASSET-02,2,Web 功能对齐,P1,用户,网易云,#/cloud,云盘分页、播放和已有管理动作,未接入,pages/cloud.js,MainActivity.kt:Subpage,先核对 Web 可执行的读写动作及上游权限后逐项接入,B2,待实际使用证据
+ASSET-03,2,Web 功能对齐,P1,用户,网易云,#/member;#/services;#/rep;#/ugc,会员云贝、上游服务、云小编和百科贡献,未接入,pages/member.js;pages/services.js;pages/rep.js;pages/ugc.js,MainActivity.kt:Subpage,四个入口分别保留完成清单；不得用只读概要替代 Web 已有写入流程,B2,待实际使用证据
+PLAYER-01,3,Web 功能对齐,P0,用户,全平台或 Web 实际支持平台,播放器,队列增删、清空、排序和立即下一首,代码已接入,player-ui.js:openQueue,EngineRuntime.kt:enqueueTrack/removeQueue/reorderQueue/clearQueue;QueueUi.kt,A1 已接增删、指定下一首、清空与排序；0.2.15 当前行不再重启、菜单加“下一首播放”；最多 500 首，编辑当前曲目的运行结果待验收,A1,待实际使用证据
+PLAYER-02,3,Web 功能对齐,P0,用户,全平台或 Web 实际支持平台,播放器,播放模式：列表循环、单曲、顺序和随机,代码已接入,player.js:setPlayMode;player-ui.js,PlaybackQueue.kt:PlayMode;EngineRuntime.kt:move/onTrackEnded;QueueSessionPlayer.kt,A1 已接 list/one/order/shuffle，随机前后历史和指定下一首；0.2.15 手动切歌保持暂停、上一首超过 4 秒先回本曲开头；运行行为待验收,A1,待实际使用证据
+PLAYER-03,3,Web 功能对齐,P0,用户,全平台或 Web 实际支持平台,播放器;#/settings,队列、位置、音质偏好与重启恢复,代码已接入,player.js:restoreQueue;pages/settings.js,PlaybackQueue.kt:QueueStore;EngineRuntime.kt:activateOwner/checkpoint,A1 按账号保存标识、顺序、模式、进度和音质；恢复保持暂停且重新取流；实际恢复和隔离待验收,A1,待实际使用证据
+PLAYER-04,3,Web 功能对齐,P0,用户,全平台或 Web 实际支持平台,播放器,定时关闭、取消与本曲结束后停止,代码已接入,sleep-timer.js;player-ui.js,EngineRuntime.kt:setSleep/tickSleep/onTrackEnded;QueueUi.kt:SleepSheet,A1 运行层计时、取消和曲终停止；0.2.15 剩余时间预填、头部倒计时与 1 秒状态刷新；服务/进程重启取消定时；休眠下实际行为待验收,A1,待实际使用证据
+PLAYER-05,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,播放器,音量、均衡器、音效和下一曲预取,未接入,eq.js;binaural-audio.js;player.js;player-ui.js,PlaybackService.kt:onCreate,核对真实存在的音效模块和路由能力；不宣称普通音效等于 Atmos,C2,待实际使用证据
+LYRIC-01,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,播放器,同步逐行歌词、译文与点按跳转,代码已接入,lyric-manager.js;player-ui.js,Browse.kt:lyrics;LyricsUi.kt;cm_bilibili_lyrics.py,逐行、译文、罗马音、点按跳转与本机偏移；B 站 LDDC 可修正匹配，真实版本匹配仍待反馈,C1,未运行测试；待实际使用反馈
+LYRIC-02,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,播放器,逐字歌词、语言切换、字体与偏移,部分接入,lyric-manager.js;player-ui.js,PlayerLyrics.kt;LyricsUi.kt;backend/cm_ncm.py,0.2.13 接官方 YRC 优先、复核 LDDC、LRC/估算轴的逐字渲染及偏移；0.2.15 加歌词缓存、显式跟随开关和偏移徽标；语言显示偏好和字体设置仍待 C1,C1,未运行测试；待实际使用反馈
+LYRIC-03,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,#/lyricmarks;播放器,歌词本、按歌词搜索、编辑、对齐和导入导出,未接入,pages/lyricmarks.js;local-lyrics.js;player-ui.js,MainActivity.kt:Subpage,对齐 Web 已有歌词工具，保留用户修改、文件交换和失败状态,C1,待实际使用证据
+LYRIC-04,3,Android 等效实现,P1,用户,全平台或 Web 实际支持平台,#/settings,Android 桌面悬浮歌词,未接入,pages/settings.js;app/src/main/java/com/rcst20/currentmusic/MainActivity.java,app/src/main/AndroidManifest.xml（原生端无悬浮歌词服务）,原 WebView Android 壳已有此能力；原生补权限、开关和撤权处理，不要求 Windows 专属接口,C1,待实际使用证据
+MEDIA-01,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,播放器;#/settings,歌曲下载、目录选择、任务管理和错误重试,未接入,player-ui.js;pages/settings.js,EngineUpdate.kt:download（仅 APK 下载）,音乐下载独立于 APK 更新；按音源权限保存媒体及元数据,C2,待实际使用证据
+MEDIA-02,3,原生交付补充,P1,用户,全平台或 Web 实际支持平台,Android 下载后的本地入口（原生补充）,本地和离线歌曲播放,未接入,player-ui.js;player.js,PlaybackService.kt:onCreate（仅网络取流）,这是下载后的 Android 补充能力；本次未发现 Web 离线曲库页面，不据此声称 Web 已有离线库；补索引和本地队列,C2,待实际使用证据
+MEDIA-03,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,播放器;详情,分享链接和分享图,未接入,share.js,MainActivity.kt:Subpage,接服务端分享与 Android 系统分享，覆盖 Web 支持的歌曲及实体类型,C2,待实际使用证据
+MEDIA-04,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,播放器,DLNA 设备发现、投屏控制和退出,未接入,cast.js,PlaybackService.kt:onCreate,补设备权限、播放/进度/音量同步与本机回退,C3,待实际使用证据
+MEDIA-05,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,#/mv;#/mvlist;#/kugou/mv/:id;#/bilibili/mv/:id,MV 列表、详情、播放与下载,未接入,pages/mv.js;pages/bilibili.js;mv.js,MainActivity.kt:Subpage,补四平台实际支持项，复用授权和取流策略；区分音频与视频轨道,C3,待实际使用证据
+MEDIA-06,3,Web 功能对齐,P1,用户,全平台或 Web 实际支持平台,#/video/:id;#/videohome,视频广场、分 P、普通及杜比视界回退,未接入,pages/video.js;pages/bilibili.js;mv.js,MainActivity.kt:Subpage,普通视频与 Dolby Vision 能力分开记录；没有兼容设备时不声称完成输出,C3,待实际使用证据
+ROOM-01,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/rooms;#/room/:id,房间列表、创建加入、邀请和退出,未接入,pages/rooms.js;pages/room.js;room.js,MainActivity.kt:Subpage,建立房间状态与生命周期，遵守加入权限,D1,待实际使用证据
+ROOM-02,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/room/:id,房间队列、控制权、同步和断线重连,未接入,room.js,EngineViewModel.kt:queue（仅本机）,依赖 A1；补重连、队列版本、主持权限及跨端冲突,D1,待实际使用证据
+POST-01,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/square,动态列表、分页和正文浏览,代码已接入,pages/square.js,Browse.kt:community;BrowseUi.kt:CommunityPage,已有只读帖子流；保留并补账户切换后的刷新,D1,待实际使用证据
+POST-02,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/post/:id,帖子独立详情与互动状态,部分接入,pages/post.js,BrowseUi.kt:CommunityPage（展开已有列表正文）,补按 ID 重新读取、深链和当前用户互动状态,D1,待实际使用证据
+POST-03,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/post/new;#/post/:id,发帖、删除、点赞与评论回复,未接入,pages/post-new.js;pages/post.js;comments.js,Browse.kt:community（只读）,补写入、分页、权限、错误和可见性；互动计数不算互动能力,D1,待实际使用证据
+CHAT-01,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/square;#/messages,站内好友、私聊、群聊和世界聊天,未接入,chat.js;pages/social.js;social-api.js,MainActivity.kt:Subpage,核对 Web 的聊天入口和服务端协议，补收发、引用、未读、历史与重连,D2,待实际使用证据
+CHAT-02,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/messages;#/follow;#/events,上游消息、关注状态、动态和话题,未接入,pages/messages.js;pages/follow.js;pages/events.js,MainActivity.kt:Subpage,与站内聊天分别实现，使用相应平台授权与分页,D2,待实际使用证据
+PROFILE-01,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/u/:id,公共主页、横幅、头像装饰与公开范围,未接入,pages/profile.js;profile-banner.js;pages/user.js,EngineApi.kt:User（仅名字）,依赖账户身份；补资料、横幅/裁剪、装饰和公开设置,D2,待实际使用证据
+PROFILE-02,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/levels;#/levels/trial,等级规则、进度和试炼,未接入,pages/levels.js,MainActivity.kt:Subpage,对齐只读规则与有权限的试炼提交；处理资格限制,D2,待实际使用证据
+SERVICE-01,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,播放器/AI,AI 入口、对话和 Web 已有任务,未接入,ask-ai.js;player-ui.js,MainActivity.kt:Subpage,逐项核对模型能力、额度、流式响应、取消与历史；不把文档阅读算 AI,D3,待实际使用证据
+SERVICE-02,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/feedback,反馈提交、附件和个人记录,未接入,pages/feedback.js,MainActivity.kt:Subpage,补系统文件选择、上传和重试；沿用服务端权限,D3,待实际使用证据
+SERVICE-03,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,#/donate,捐赠渠道、凭证与用户记录,未接入,pages/donate.js,MainActivity.kt:Subpage,对齐 Web 已有渠道和订单/记录，隐私凭证不进入公共源码,D3,待实际使用证据
+SERVICE-04,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,公告;#/announce/:id,公告列表、详情与阅读状态,未接入,announce.js;pages/announce-edit.js,MainActivity.kt:Subpage,普通阅读与管理员编辑分别遵守权限,D3,待实际使用证据
+SERVICE-05,4,Web 功能对齐,P1,用户,站内及 Web 支持的上游,服务状态,状态事件、邮件订阅和退订,未接入,pages/admin-status.js;api.js;docs/status-mail-api.md,MainActivity.kt:Subpage,补公开事件及普通用户订阅，管理写入另归 ADMIN-02,D3,待实际使用证据
+ADMIN-01,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,概览与统计,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 overview.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-02,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,服务状态和事件管理,未接入,pages/admin-status.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 status.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-03,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,公告发布、修改、置顶与恢复,未接入,pages/admin.js;pages/announce-edit.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 announcements.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-04,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,举报与社交审核,未接入,pages/admin-social.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 chat.moderate 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-05,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,反馈诊断及附件管理,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 diagnostics.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-06,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,用户管理与角色边界,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 users.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-07,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,权限策略与授权控制,未接入,pages/admin-access.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 policy.manage 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-08,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,设备列表与会话撤销,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 sessions.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-09,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,捐赠审核与统计,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 donations.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-10,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,客户端及发布配置,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 clients.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-11,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,AI 配置和历史权限,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 ai.read 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-12,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,B站配置与管理,未接入,pages/admin-bilibili.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 bilibili.manage 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+ADMIN-13,4,Web 功能对齐,P2,具备相应授权的管理员,站内,#/admin,系统维护和缓存,未接入,pages/admin.js,EngineApi.kt:User;MainActivity.kt:Subpage,按服务端 system.cache 及写入细分权限控制；不能仅凭本地 isAdmin 开放或绕过接口鉴权,D4,待实际使用证据
+PREF-01,5,Web 功能对齐,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,外观主题：系统、浅色和深色,代码已接入,pages/settings.js,EngineTheme.kt;MainActivity.kt:ThemeChoice,保留原生设计与主题偏好，不重做已交付播放页,E1,待实际使用证据
+PREF-02,5,Web 功能对齐,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,配色、字体、背景、封面、首页及波形频谱偏好,部分接入,pages/settings.js;customize.js;uipreset.js;waveform.js,PlayerBackground.kt;HomeUi.kt:PlatformTabs;EngineRuntime.kt:provider,0.2.13 接四种播放背景、速度、雾化、本机图片和首页统一平台；其余配色/字体/波形偏好仍待 E1,E1,未运行测试；待实际使用反馈
+PREF-03,5,Web 功能对齐,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,API 镜像、线路检测和服务器选择,未接入,pages/network.js;network.js,EngineApi.kt:ROOT（固定来源）,补显式来源策略与受信任镜像；凭据不发给任意服务器,E1,待实际使用证据
+PREF-04,5,Web 功能对齐,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,音源策略、CDN、外部音源与落雪令牌,未接入,pages/network.js;server-audio-source.js;api.js,EngineApi.kt:resolve（固定引擎策略）,逐项列明本机策略与服务端接口；外部音源失败不擅自跨来源降级,E1,待实际使用证据
+PREF-05,5,原生交付补充,P1,用户,Android 与 Web 支持的平台,Android 设置（原生补充）,数据导入导出、缓存与重置,未接入,pages/settings.js,MainActivity.kt:SettingsPage,本次未发现完整 Web 数据备份导出/缓存重置入口；作为原生交付补充单列，先明确导出范围与凭据排除，再实现本地数据管理,E1,待实际使用证据
+PREF-06,5,Web 功能对齐,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,政策、隐私和关于,部分接入,pages/legal.js;pages/settings.js,MainActivity.kt:AuthForm（注册页外链）,补登录后仍可到达的原生入口、版本与许可说明,E1,待实际使用证据
+NATIVE-01,5,Android 等效实现,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,独立签名 APK、在线更新和安装确认,代码已接入,update.js;pages/settings.js,.github/workflows/android-native.yml;EngineUpdate.kt,沿用现有独立更新源；校核版本、同证书、SHA-256 与完整下载,E2,待实际使用证据
+NATIVE-02,5,Android 等效实现,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,App Links、消息/下载通知与分享接入,部分接入,main.js:ROUTES;share.js,app/src/main/AndroidManifest.xml（仅启动入口）,A2 已接授权确认专用 scheme 与核准回跳；歌曲/歌单/帖子/房间深链及消息/下载通知仍待 E2,E2,待实际使用证据
+NATIVE-03,5,Android 等效实现,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,平板、小屏、旋转与大字体,部分接入,tablet-scale.js;watch.css,NowPlayingScreen.kt:宽屏左右分栏;MainActivity.kt,600dp 起左侧封面/控制、右侧常驻歌词，各栏独立滚动；0.2.15 窄分栏使用紧凑进度并固定副歌占位；0.2.16 手机单页同时显示封面/信息/控件/歌词；全页面适配和设备证据仍待 E2,E2,未运行测试；待实际使用反馈
+NATIVE-04,5,Android 等效实现,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,无障碍、长按替代操作和状态播报,部分接入,ui.js;player-ui.js,ApiHelp.kt:customActions;MainActivity.kt:Status,已有功能帮助与状态播报；0.2.15 补进度时长描述、队列当前行/歌词行状态、定时开关与质量单选语义；新页面与焦点、触达、可读性证据仍待 E2,E2,待实际使用证据
+NATIVE-05,5,Android 等效实现,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,性能、缓存、迁移和故障恢复,部分接入,player.js;api.js,SessionVault.kt;EngineViewModel.kt（局部重试）,按实际功能完善分页缓存、数据迁移和恢复，不以一次构建代替稳定性证据,E2,待实际使用证据
+DOC-01,5,用户追加要求,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,应用内完整在线 API 文档,代码已接入,api-docs/;pages/settings.js,DocumentationActivity.kt;ApiHelp.kt:OVERVIEW,保留目录、索引、浏览历史、失败重试与浏览器打开；文档需要联网,E2,待实际使用证据
+DOC-02,5,用户追加要求,P1,用户,Android 与 Web 支持的平台,#/settings;#/network;原生系统入口,功能长按“如何调用它？”及对应章节,代码已接入,api-docs/reference,ApiHelp.kt;BrowseUi.kt;NowPlayingScreen.kt,现有功能已有帮助；每个新增功能同步加入精确章节和无障碍替代入口,持续,待实际使用证据

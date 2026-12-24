@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rcst20.currentmusic.engine",
+      "sha256_cert_fingerprints": [
+        "32:42:69:70:56:53:31:EE:1D:2A:10:EB:A1:1C:F3:8D:22:5F:19:CE:5F:6A:7E:6F:11:59:FD:EA:1E:B1:AE:B5"
+      ]
+    }
+  }
+]

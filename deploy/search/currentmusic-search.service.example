@@ -1,0 +1,22 @@
+# Replace @UID@ with the UID of the dedicated rootless cm-search account.
+# Enable lingering for that account before starting this system unit.
+[Unit]
+Description=CurrentMusic internal SearXNG catalog discovery
+After=network-online.target user@@UID@.service
+Wants=network-online.target
+Requires=user@@UID@.service
+
+[Service]
+User=cm-search
+Group=cm-search
+Environment=XDG_RUNTIME_DIR=/run/user/@UID@
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@UID@/bus
+Delegate=yes
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+ExecStart=/usr/bin/podman run --rm --name currentmusic-search --pull=never --network slirp4netns -p 127.0.0.1:3303:8080 -e GRANIAN_WORKERS=2 -v /var/lib/currentmusic-search/config:/etc/searxng:rw -v /var/lib/currentmusic-search/cache:/var/cache/searxng:rw docker.io/searxng/searxng@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581
+ExecStop=/usr/bin/podman stop -t 20 currentmusic-search
+
+[Install]
+WantedBy=multi-user.target

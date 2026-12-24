@@ -1,0 +1,97 @@
+name: NLtv · 生产构建
+
+on:
+  push:
+    branches: [codex/engine-pocket-production]
+    paths:
+      - 'android-native/**'
+      - '.github/workflows/android-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-android-production
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: 签名生产 APK
+    if: github.ref == 'refs/heads/codex/engine-pocket-production'
+    environment: engine-android-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: android-native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: 安装 Android SDK
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: JVM 单元测试
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: 构建并签名生产 APK
+        env:
+          ENGINE_KEYSTORE_B64: ${{ secrets.ENGINE_KEYSTORE_B64 }}
+          ENGINE_KEYSTORE_PASSWORD: ${{ secrets.ENGINE_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          signing_dir="$(mktemp -d "$RUNNER_TEMP/engine-signing.XXXXXX")"
+          trap 'rm -f "$signing_dir/release.p12"; rmdir "$signing_dir"' EXIT
+          test -n "$ENGINE_KEYSTORE_B64" && test -n "$ENGINE_KEYSTORE_PASSWORD"
+          printf '%s' "$ENGINE_KEYSTORE_B64" | base64 --decode > "$signing_dir/release.p12"
+          unset ENGINE_KEYSTORE_B64
+          export ENGINE_KEYSTORE_FILE="$signing_dir/release.p12"
+          ./gradlew --no-daemon --info :app:assembleRelease
+      - name: 准备 APK 产物
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+          mkdir -p build/production
+          cp "$apk" build/production/NLtv-release.apk
+          cp app/build/outputs/mapping/release/mapping.txt build/production/mapping.txt
+          cd build/production
+          sha256sum NLtv-release.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NLtv-production
+          if-no-files-found: error
+          path: android-native/build/production/
+
+  api-docs:
+    name: API 文档生产构建
+    if: github.ref == 'refs/heads/codex/engine-pocket-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api-docs/package-lock.json
+      - name: 编译歌词服务模块
+        run: python3 -m compileall -q backend/cm_bilibili_lyrics.py backend/cm_ncm.py backend/cm_server.py
+      - name: 安装文档依赖
+        run: npm --prefix api-docs ci
+      - name: 构建生产文档
+        run: npm --prefix api-docs run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencm-api-docs-production
+          if-no-files-found: error
+          path: api-docs/build/

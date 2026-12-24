@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "assetVersion": "openjoc-hrtf-v2.0.0",
+  "packageKind": "standard",
+  "bundledPresets": [
+    "sadie-ii-d1-ku100",
+    "sadie-ii-d2-kemar"
+  ],
+  "assets": {
+    "sadie-ii-d1-ku100": {
+      "presetId": "sadie-ii-d1-ku100",
+      "assetVersion": "openjoc-hrtf-v2.0.0",
+      "fileName": "sadie-ii-d1-ku100.ojhrtf",
+      "byteLength": 18374724,
+      "sha256": "78d048a68f84d34051578c262e401e35baa0e718901f85349afe0232f985d4df",
+      "dataset": "SADIE II Database, version 2-1",
+      "source": "https://zenodo.org/records/10886409",
+      "authorsInstitution": "University of York Audio Lab; SADIE II measurements",
+      "doi": "10.5281/zenodo.10886409",
+      "license": "Apache-2.0",
+      "sampleRateHz": 48000,
+      "directionCount": 8817,
+      "tapCount": 256,
+      "notes": "Default/reference profile; OpenJOC retains the existing prepared resource and output path."
+    },
+    "sadie-ii-d2-kemar": {
+      "presetId": "sadie-ii-d2-kemar",
+      "assetVersion": "openjoc-hrtf-v2.0.0",
+      "fileName": "sadie-ii-d2-kemar.ojhrtf",
+      "byteLength": 18374724,
+      "sha256": "b2f42ca2ce9ef2dfa7e3eff263543c4f306d0ac95bd684cf5ca344c88d6bd461",
+      "dataset": "SADIE II Database, version 2-1",
+      "source": "https://zenodo.org/records/10886409",
+      "authorsInstitution": "University of York Audio Lab; SADIE II measurements",
+      "doi": "10.5281/zenodo.10886409",
+      "license": "Apache-2.0",
+      "sampleRateHz": 48000,
+      "directionCount": 8817,
+      "tapCount": 256,
+      "notes": "Official D2 HRIR grid; OpenJOC adds only the same exact virtual-speaker aliases used by D1."
+    }
+  }
+}
