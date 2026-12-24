@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -158,7 +157,7 @@ internal fun CtBiliAccountSheet(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(painterResource(R.drawable.ic_user), null, Modifier.size(22.dp), tint = CtTheme.colorScheme.primary)
+                            Icon(ctIconPainter(R.drawable.ic_user), null, Modifier.size(22.dp), tint = CtTheme.colorScheme.primary)
                             Text(
                                 state.biliLocalName.ifBlank { "B 站账号" },
                                 style = CtTheme.typography.titleMedium,
@@ -214,7 +213,7 @@ internal fun CtBiliAccountSheet(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                 ) {
-                    Icon(painterResource(R.drawable.ic_login), null, Modifier.size(19.dp))
+                    Icon(ctIconPainter(R.drawable.ic_login), null, Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("内置网页登录（单手机推荐）")
                 }
@@ -245,7 +244,7 @@ internal fun CtBiliAccountSheet(
                             enabled = !qrLoading,
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                         ) {
-                            Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(16.dp))
+                            Icon(ctIconPainter(R.drawable.ic_refresh), null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("刷新二维码")
                         }

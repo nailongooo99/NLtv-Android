@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
@@ -77,7 +76,7 @@ internal fun CtAdMarkSheet(
                                 color = CtTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { onDelete(key) }) {
-                            Icon(painterResource(R.drawable.ic_clear), "删除广告标记", Modifier.size(18.dp))
+                            Icon(ctIconPainter(R.drawable.ic_clear), "删除广告标记", Modifier.size(18.dp))
                         }
                     }
                 }

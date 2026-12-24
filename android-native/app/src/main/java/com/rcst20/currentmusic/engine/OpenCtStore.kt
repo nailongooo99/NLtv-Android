@@ -79,9 +79,28 @@ internal class OpenCtStore(context: Context, owner: Long) {
         state.remove("__meta:$kind")
         save()
     }
+    private var cachedSourceSelection: CtSourceSelection? = null
+    fun sourceSelection(): CtSourceSelection = cachedSourceSelection ?: CtSourceSelection(
+        disabled = list("disabledSources").toSet(), enabled = list("enabledSources").toSet(),
+        disableUnlisted = state.optBoolean("disableUnlistedSources"),
+        adultDefault = when (state.optString("adultSourceDefault")) { "on" -> true; "off" -> false; else -> null }
+    ).also { cachedSourceSelection = it }
+
+    /** Persist both sets and the policy in one SharedPreferences transaction. */
+    fun setSourceSelection(selection: CtSourceSelection, adultFilter: Boolean? = null) {
+        state.put("disabledSources", JSONArray(selection.disabled.toList()))
+        state.put("enabledSources", JSONArray(selection.enabled.toList()))
+        state.put("disableUnlistedSources", selection.disableUnlisted)
+        state.put("adultSourceDefault", when (selection.adultDefault) { true -> "on"; false -> "off"; null -> "" })
+        cachedSourceSelection = selection
+        val edit = prefs.edit().putString("state", state.toString())
+        if (adultFilter != null) edit.putBoolean("filterAdult", adultFilter)
+        edit.apply()
+    }
     fun setList(kind: String, values: List<String>) {
         require(kind in LISTS)
         state.put(kind, JSONArray(values))
+        if (kind == "disabledSources" || kind == "enabledSources") cachedSourceSelection = null
         save()
     }
     fun export(): String = json("app" to "NLtv", "version" to 1,
@@ -90,6 +109,8 @@ internal class OpenCtStore(context: Context, owner: Long) {
         "adMarks" to (state.optJSONObject("adMarks") ?: JSONObject()),
         "customVod" to (state.optJSONObject("customVod") ?: JSONObject()),
         "enabledSources" to JSONArray(list("enabledSources")), "hiddenLivePresets" to JSONArray(list("hiddenLivePresets")),
+        "disableUnlistedSources" to sourceSelection().disableUnlisted,
+        "adultSourceDefault" to state.optString("adultSourceDefault"),
         "liveSources" to JSONArray(map("live").map { json("name" to it.value("name"), "url" to it.value("url")) }),
         "searchHistory" to JSONArray(list("searchHistory")), "disabledSources" to JSONArray(list("disabledSources")),
         "settings" to json("filterAdult" to setting("filterAdult", false), "autoplayNext" to setting("autoplayNext", true),
@@ -131,8 +152,9 @@ internal class OpenCtStore(context: Context, owner: Long) {
                     } else if (kind == "customVod") {
                         if (map("customVod").size < CtVodSources.MAX_SOURCES || entry("customVod", target) != null)
                             put(kind, target, json("key" to target, "name" to item.value("name").take(200), "url" to item.value("url"),
-                                "localVod" to true, "custom" to true, "isAdult" to item.optBoolean("isAdult"),
-                                "defaultEnabled" to !item.optBoolean("isAdult")))
+                                "localVod" to true, "custom" to true, "isAdult" to CtVodSources.isAdultSource(item),
+                                "defaultEnabled" to !CtVodSources.isAdultSource(item), "protocol" to "maccms",
+                                "categories" to JSONArray(CtVodSources.categories(item))))
                     } else put(kind, target, item)
                     count++
                 }
@@ -146,6 +168,11 @@ internal class OpenCtStore(context: Context, owner: Long) {
             }
         }
         LISTS.forEach { kind -> data.optJSONArray(kind)?.let { a -> setList(kind, (0 until a.length()).map(a::optString).take(if (kind == "searchHistory") 100 else 2000)) } }
+        if (data.has("disableUnlistedSources") || data.has("adultSourceDefault")) {
+            setSourceSelection(sourceSelection().copy(
+                disableUnlisted = data.optBoolean("disableUnlistedSources", false),
+                adultDefault = when (data.optString("adultSourceDefault")) { "on" -> true; "off" -> false; else -> null }))
+        }
         data.optJSONObject("settings")?.let { o ->
             listOf("filterAdult", "autoplayNext", "skipAds", "danmakuOn").forEach { k ->
                 if (o.has(k)) prefs.edit().putBoolean(k, o.optBoolean(k)).apply()

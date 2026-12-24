@@ -41,6 +41,27 @@ class CtVodSourcesTest {
         }
     }
 
+    @Test fun importsKvideoAndListApiSiteAndDeduplicatesRequestParameters() {
+        val rows = CtVodSources.import("""[
+            {"name":"A","baseUrl":"https://example.com/api/?ac=list","group":"normal"},
+            {"name":"A duplicate","baseUrl":"https://example.com/api?pg=1","group":"premium"},
+            {"name":"Other","baseUrl":"https://example.com/api?token=test"}
+        ]""")
+        assertEquals(2, rows.size)
+        assertTrue(CtVodSources.isAdultSource(rows.first()))
+        assertFalse(rows.first().optBoolean("defaultEnabled"))
+        assertEquals(1, CtVodSources.import("""{"api_site":[{"name":"A","api":"https://example.com/api"}]}""").size)
+    }
+
+    @Test fun parsesFilmCategoriesFromJsonAndXmlWithAdultFilter() {
+        val doc = CtVodClient.parseResponse("""{"class":[
+            {"type_id":"1","type_name":"电影"},{"type_id":"2","type_name":"成人"},{"type_id":"1","type_name":"重复"}]}""")
+        assertEquals(listOf(CtVodCategory("1", "电影")), CtVodClient.categoryRows(doc, true))
+        val xml = CtVodClient.parseResponse("""<rss><class><ty id="3">动漫</ty><ty id="4">成人</ty></class></rss>""")
+        assertEquals(listOf(CtVodCategory("3", "动漫")), CtVodClient.categoryRows(xml, true))
+        assertEquals(2, CtVodClient.categoryRows(xml, false).size)
+    }
+
     @Test fun xmlAndJsonNormalizeWithoutExecutingMarkup() {
         val xml = """<?xml version="1.0"?><rss><list pagecount="2"><video>
             <id>7</id><name>Sample</name><pic>https://example.com/a.jpg</pic><year>2024</year>
@@ -94,12 +115,13 @@ class CtVodSourcesTest {
             val client = CtVodClient(OkHttpClient.Builder()
                 .sslSocketFactory(clientCert.sslSocketFactory(), clientCert.trustManager).build())
             val source = json("key" to "vod_test", "name" to "Test", "url" to server.url("/api").toString())
-            val result = client.browse(source, 2, "中文 & test", filterAdult = true)
+            val result = client.browse(source, 2, "中文 & test", filterAdult = true, category = "7")
             assertEquals(4, result.pageCount)
             assertEquals("vod_test/10", result.videos.single().key)
             val request = server.takeRequest()
             assertEquals("中文 & test", request.requestUrl!!.queryParameter("wd"))
             assertEquals("2", request.requestUrl!!.queryParameter("pg"))
+            assertEquals("7", request.requestUrl!!.queryParameter("t"))
             assertNull(request.getHeader("Authorization"))
         }
     }

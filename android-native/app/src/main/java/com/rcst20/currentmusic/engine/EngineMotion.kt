@@ -56,8 +56,8 @@ internal object EngineMotion {
     const val DurationSpatial = 400
     const val DurationLong = 500
 
-    /** Material 3 emphasized deceleration curve. */
-    val SmoothDecelEasing: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    /** COUI-Kit move easing curve. */
+    val SmoothDecelEasing: Easing = io.github.suqi8.coui.kmp.anim.COUIMoveEaseEasing
 
     fun <T> decelTween(
         durationMs: Int = DurationStandard,

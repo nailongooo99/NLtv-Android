@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,7 +115,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                         .background(CtTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_tv), null,
+                        ctIconPainter(R.drawable.ic_tv), null,
                         Modifier.align(Alignment.Center).size(30.dp),
                         tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .38f)
                     )
@@ -179,7 +178,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 modifier = Modifier.weight(1f).height(52.dp).engineFocusRing(CircleShape),
                 shape = CircleShape
             ) {
-                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
+                Icon(ctIconPainter(R.drawable.ic_play), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     buildString {
@@ -205,7 +204,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     contentColor = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurface
                 )
             ) {
-                Icon(painterResource(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
+                Icon(ctIconPainter(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
             }
             FilledTonalIconButton(
                 onClick = changeSource,
@@ -217,7 +216,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     contentColor = CtTheme.colorScheme.onSurface
                 )
             ) {
-                Icon(painterResource(R.drawable.ic_refresh), "切换来源")
+                Icon(ctIconPainter(R.drawable.ic_refresh), "切换来源")
             }
         }
     }
@@ -466,7 +465,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilledTonalIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_back), "返回")
+                    Icon(ctIconPainter(R.drawable.ic_back), "返回")
                 }
                 AnimatedVisibility(
                     visible = !wideSplit && showStickyTitle,
@@ -512,7 +511,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                                 modifier = Modifier.weight(1f).height(46.dp),
                                 shape = CircleShape
                             ) {
-                                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
+                                Icon(ctIconPainter(R.drawable.ic_play), null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     if (record != null) "继续 · 第 ${resume.first + 1} 集" else "立即播放",
@@ -525,13 +524,13 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                                 enabled = data != null
                             ) {
                                 Icon(
-                                    painterResource(R.drawable.ic_heart),
+                                    ctIconPainter(R.drawable.ic_heart),
                                     if (favorite) "取消追剧" else "收藏追剧",
                                     tint = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurface
                                 )
                             }
                             IconButton(onClick = changeSource) {
-                                Icon(painterResource(R.drawable.ic_refresh), "切换来源")
+                                Icon(ctIconPainter(R.drawable.ic_refresh), "切换来源")
                             }
                         }
                     }

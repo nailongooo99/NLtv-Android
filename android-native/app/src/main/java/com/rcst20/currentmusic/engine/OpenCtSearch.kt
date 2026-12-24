@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -217,7 +216,7 @@ internal fun CtSearchPage(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(15.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
+                                    Icon(ctIconPainter(R.drawable.ic_search), null, Modifier.size(15.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
                                     Text(title, style = CtTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp), color = CtTheme.colorScheme.surfaceContainerHigh) {
                                         Text(origin, style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))

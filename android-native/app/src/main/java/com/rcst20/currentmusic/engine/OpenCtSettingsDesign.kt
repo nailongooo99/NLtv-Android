@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -32,11 +31,11 @@ internal fun CtSettingsRow(title: String, description: String, icon: Int, danger
     val interaction = remember { MutableInteractionSource() }
     ListItem(
         modifier = Modifier
-            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = onClick),
         headlineContent = { Text(title, color = if (danger) colors.error else colors.onSurface) },
         supportingContent = if (description.isNotBlank()) ({ Text(description) }) else null,
-        leadingContent = { Icon(painterResource(icon), null, tint = if (danger) colors.error else colors.onSurfaceVariant) },
-        trailingContent = { Icon(painterResource(R.drawable.ic_chevron), null) },
+        leadingContent = { Icon(ctIconPainter(icon), null, tint = if (danger) colors.error else colors.onSurfaceVariant) },
+        trailingContent = { Icon(ctIconPainter(R.drawable.ic_chevron), null) },
         colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerLow)
     )
 }
@@ -45,7 +44,7 @@ internal fun CtSettingsToggle(title: String, description: String, checked: Boole
     val interaction = remember { MutableInteractionSource() }
     ListItem(
         modifier = Modifier
-            .toggleable(value = checked, interactionSource = interaction, indication = androidx.compose.material3.ripple(), enabled = enabled, role = Role.Switch, onValueChange = change),
+            .toggleable(value = checked, interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled, role = Role.Switch, onValueChange = change),
         headlineContent = { Text(title) }, supportingContent = { Text(description) },
         trailingContent = { Switch(checked, onCheckedChange = null, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = CtTheme.colorScheme.surfaceContainerLow)

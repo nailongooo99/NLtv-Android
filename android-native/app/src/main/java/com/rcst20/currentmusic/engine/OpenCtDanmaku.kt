@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -536,27 +535,27 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
                     FilterChip(
                         selected = config.allowScroll,
                         onClick = { prefs.update { it.copy(allowScroll = !it.allowScroll) } },
-                        label = { Text("滚动弹幕") }
+                        label = "滚动弹幕"
                     )
                     FilterChip(
                         selected = config.allowTop,
                         onClick = { prefs.update { it.copy(allowTop = !it.allowTop) } },
-                        label = { Text("顶部弹幕") }
+                        label = "顶部弹幕"
                     )
                     FilterChip(
                         selected = config.allowBottom,
                         onClick = { prefs.update { it.copy(allowBottom = !it.allowBottom) } },
-                        label = { Text("底部弹幕") }
+                        label = "底部弹幕"
                     )
                     FilterChip(
                         selected = config.allowColor,
                         onClick = { prefs.update { it.copy(allowColor = !it.allowColor) } },
-                        label = { Text("彩色弹幕") }
+                        label = "彩色弹幕"
                     )
                     FilterChip(
                         selected = config.stroke,
                         onClick = { prefs.update { it.copy(stroke = !it.stroke) } },
-                        label = { Text("描边轮廓") }
+                        label = "描边轮廓"
                     )
                 }
             }
@@ -755,7 +754,7 @@ internal fun CtDanmakuSheet(
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { selected = null; parts = emptyList() }) {
-                                Icon(painterResource(R.drawable.ic_back), "返回搜索结果")
+                                Icon(ctIconPainter(R.drawable.ic_back), "返回搜索结果")
                             }
                             Text(selected?.title.orEmpty(), style = CtTheme.typography.titleSmall, maxLines = 2,
                                 overflow = TextOverflow.Ellipsis)
@@ -772,7 +771,7 @@ internal fun CtDanmakuSheet(
                                     Text(ctTime(part.durationMs / 1000), style = CtTheme.typography.bodySmall,
                                         color = CtTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp),
+                                Icon(ctIconPainter(R.drawable.ic_chevron), null, Modifier.size(18.dp),
                                     tint = CtTheme.colorScheme.onSurfaceVariant)
                             }
                         }

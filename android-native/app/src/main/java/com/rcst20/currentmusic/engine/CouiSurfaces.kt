@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.rcst20.currentmusic.engine
 
 import androidx.compose.foundation.layout.*
@@ -40,8 +38,8 @@ internal fun CtPanel(modifier: Modifier = Modifier, shape: Shape = CtTheme.shape
 
 @Composable
 internal fun CtModalSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismissRequest,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet(show = true, onDismissRequest = onDismissRequest,
+        renderInRootScaffold = false, materialBlur = false, showDragHandle = true) {
         Column(Modifier.fillMaxWidth(), content = content)
     }
 }

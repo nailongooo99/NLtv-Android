@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,9 +33,10 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
     var paste by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
-    var confirmAll by rememberSaveable { mutableStateOf(false) }
+    var bulkConfirm by rememberSaveable { mutableStateOf("") }
     var removeVod by remember { mutableStateOf<JSONObject?>(null) }
     var filter by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
@@ -64,6 +64,20 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
         try { tv.sources() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message }
     }
     val enabledCount = state.sources.count { tv.enabled(it) }
+    val adultCount = state.sources.count(CtVodSources::isAdultSource)
+    val filteringAdult = tv.setting("filterAdult", false)
+    val categoryOptions = linkedMapOf("" to "全部类别", "regular" to "非成人来源", "adult" to "成人内容")
+    state.sources.filterNot(CtVodSources::isAdultSource).flatMap(CtVodSources::categories).distinct().sorted()
+        .forEach { categoryOptions[it] = it }
+    val visibleSources = state.sources.filter { source ->
+        val matchCategory = when (category) {
+            "" -> true
+            "regular" -> !CtVodSources.isAdultSource(source)
+            "adult" -> CtVodSources.isAdultSource(source)
+            else -> category in CtVodSources.categories(source)
+        }
+        matchCategory && (filter.isBlank() || listOf("name", "url", "aliases", "categories").any { source.value(it).contains(filter, true) })
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 10.dp, extraBottom = 24.dp),
@@ -73,19 +87,25 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("已启用 $enabledCount / ${state.sources.size} 个来源", style = CtTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { confirmAll = true }, enabled = state.sources.isNotEmpty()) { Text("一键启用全部") }
+                    Button(onClick = { bulkConfirm = "enableAll" }, enabled = state.sources.isNotEmpty()) { Text("一键启用全部") }
+                    FilledTonalButton(onClick = { bulkConfirm = "disableAll" }, enabled = state.sources.isNotEmpty()) { Text("一键禁用全部") }
+                    OutlinedButton(onClick = { bulkConfirm = "enableAdult" }, enabled = adultCount > 0) { Text("一键启用成人内容") }
+                    OutlinedButton(onClick = { bulkConfirm = "disableAdult" }) { Text("一键禁用成人内容") }
                     FilledTonalButton(onClick = { tv.testSources(state.sources) }, enabled = state.sources.isNotEmpty()) { Text("检测全部") }
                     OutlinedButton(onClick = { text = ""; notice = null; paste = true }) { Text("粘贴点播源") }
                     OutlinedButton(onClick = { importFile.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }) { Text("导入文件") }
                 }
                 CtTextField(filter, { filter = it.take(200) }, modifier = Modifier.fillMaxWidth(), placeholder = "筛选名称或接口地址", singleLine = true)
+                CtChoiceMenu("来源类别", categoryOptions, category) { category = it }
+                Text("显示 ${visibleSources.size} 个 · 内容过滤${if (filteringAdult) "已开启" else "已关闭"}",
+                    style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 notice?.let { CtMessage(it) }
             }
         }
         item(key = "tip") {
             CtSurfaceCard {
                 Text(
-                    "连续失败 3 次会暂停搜索该源 10 分钟。预设扩展及成人标记源默认关闭；一键启用会开启所有来源，但不会关闭内容过滤。来源设置保存在本机。",
+                    "连续失败 3 次会暂停搜索该源 10 分钟。新增接口默认关闭；成人标记来源默认关闭。一键禁用全部会停止后续搜索；成人内容操作同步内容过滤，普通源开关不变。",
                     style = CtTheme.typography.bodySmall,
                     color = CtTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -94,8 +114,7 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
         }
         state.biliNotice?.let { notice -> item(key = "bili-notice") { CtMessage(notice) } }
         if (error != null) item(key = "error") { CtMessage(error!!, error = true) { retry++ } }
-        items(state.sources.filter { filter.isBlank() || it.value("name").contains(filter, true) ||
-            it.value("url").contains(filter, true) || it.value("aliases").contains(filter, true) }, key = { it.value("key") }) { source ->
+        items(visibleSources, key = { it.value("key") }) { source ->
             val key = source.value("key")
             val health = state.sourceHealth[key]
             val quarantined = tv.quarantined(key)
@@ -121,7 +140,11 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                     }
                     if (source.value("url").isNotBlank()) Text(source.value("url"), style = CtTheme.typography.bodySmall,
                         color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (source.optBoolean("isAdult")) Text("成人内容来源", color = CtTheme.colorScheme.error, style = CtTheme.typography.labelSmall)
+                    val adult = CtVodSources.isAdultSource(source)
+                    Text(CtVodSources.categories(source).joinToString(" · ") +
+                        if (adult && filteringAdult) " · 已被内容过滤" else if (source.optBoolean("needsVerification")) " · 协议待实测" else if (source.optBoolean("mixedCatalog")) " · 混合目录，按影片过滤" else "",
+                        color = if (adult) CtTheme.colorScheme.error else CtTheme.colorScheme.onSurfaceVariant,
+                        style = CtTheme.typography.labelSmall)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CtStatusBadge(badgeText, badgeTone, modifier = Modifier.weight(1f, fill = false))
                         Spacer(Modifier.weight(1f))
@@ -149,8 +172,23 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
             notice?.let { Text(it, color = CtTheme.colorScheme.error) }
         }
     }
-    if (confirmAll) CtConfirm("启用全部点播来源？", "会同时启用成人标记来源及原先关闭的接口；内容过滤设置保持不变。", { confirmAll = false }) {
-        tv.enableAllSources(); confirmAll = false; notice = "已启用所有点播来源"
+    if (bulkConfirm.isNotBlank()) {
+        val action = bulkConfirm
+        val (title, description) = when (action) {
+            "enableAll" -> "启用全部点播来源？" to "会启用所有来源；全局内容过滤保持原设置。"
+            "disableAll" -> "禁用全部点播来源？" to "停止来源搜索和点播浏览，收藏及观看记录不受影响。"
+            "enableAdult" -> "启用成人内容来源？" to "仅适用于成年人。此操作开启已标记的成人来源并关闭全局成人内容过滤；普通来源的开关不变。"
+            else -> "禁用成人内容来源？" to "关闭已标记的成人来源并开启内容过滤；普通来源的开关不变。来源未标记内容无法保证完全过滤。"
+        }
+        CtConfirm(title, description, { bulkConfirm = "" }) {
+            when (action) {
+                "enableAll" -> { tv.enableAllSources(); notice = "已启用全部来源" }
+                "disableAll" -> { tv.disableAllSources(); notice = "已禁用全部来源" }
+                "enableAdult" -> { tv.setAdultSources(true); notice = "已启用成人来源，内容过滤已关闭" }
+                else -> { tv.setAdultSources(false); notice = "已禁用成人来源，内容过滤已开启" }
+            }
+            bulkConfirm = ""
+        }
     }
     removeVod?.let { source -> CtConfirm("删除自定义点播源？", source.value("name"), { removeVod = null }) {
         tv.removeVod(source.value("key")); removeVod = null
@@ -206,7 +244,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
             }
             TextButton(onClick = { tv.restoreLivePresets() }) { Text("恢复预设") }
             FilledTonalButton(onClick = { add = true }) {
-                Icon(painterResource(R.drawable.ic_add), null, Modifier.size(16.dp))
+                Icon(ctIconPainter(R.drawable.ic_add), null, Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("添加源")
             }
@@ -291,7 +329,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                     ) {
                         Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), color = CtTheme.colorScheme.secondaryContainer.copy(alpha = .75f)) {
                             Icon(
-                                painterResource(R.drawable.ic_tv), null,
+                                ctIconPainter(R.drawable.ic_tv), null,
                                 Modifier.padding(10.dp).size(18.dp),
                                 tint = CtTheme.colorScheme.onSecondaryContainer
                             )
@@ -312,7 +350,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                                 }
                             }
                         }
-                        Icon(painterResource(R.drawable.ic_play), "播放", Modifier.size(18.dp), tint = CtTheme.colorScheme.primary)
+                        Icon(ctIconPainter(R.drawable.ic_play), "播放", Modifier.size(18.dp), tint = CtTheme.colorScheme.primary)
                     }
                 }
             }
