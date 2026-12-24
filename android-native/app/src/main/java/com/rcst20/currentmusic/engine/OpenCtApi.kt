@@ -297,6 +297,11 @@ internal class OpenCtApi(private val root: HttpUrl = ROOT, transport: OkHttpClie
                     name = ""; group = "未分组"; logo = ""
                 }
             }
+            // Keep the original M3U channel identity (group + name).
+            // TXT subscriptions may contain multiple URLs for the same channel.
+            if (!channels.isEmpty() && text.contains("#EXTINF", true)) {
+                return channels.distinctBy { it.group to it.name }.take(5000)
+            }
             if (channels.isEmpty() || !text.contains("#EXTINF", true)) {
                 channels.clear()
                 var category = "未分组"
