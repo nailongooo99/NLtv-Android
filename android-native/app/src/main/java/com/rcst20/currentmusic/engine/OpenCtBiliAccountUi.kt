@@ -8,9 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +46,7 @@ private fun CtBiliQrImage(content: String, modifier: Modifier = Modifier) {
         }
     }
     Box(
-        modifier.size(216.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp),
+        modifier.size(216.dp).clip(com.itos.coui.shape.CouiShape(16.dp)).background(Color.White).padding(10.dp),
         contentAlignment = Alignment.Center
     ) {
         val bmp = bitmap
@@ -133,19 +131,19 @@ internal fun CtBiliAccountSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("哔哩哔哩本机直连", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text("哔哩哔哩本机直连", style = CtTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Text(
                     "使用本机网络与自己的 B 站账号播放已获授权的番剧；搜索、分集和弹幕继续通过原有影视接口。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = CtTheme.typography.bodySmall,
+                    color = CtTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             CtSurfaceCard {
                 Text(
                     "隐私说明：B 站登录凭据仅通过 Android Keystore 加密保存在当前手机，不会上传流声服务器，不参与云同步与备份导出；媒体分轨请求仅携带 Referer，不附带 Cookie。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = CtTheme.typography.bodySmall,
+                    color = CtTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp)
                 )
             }
@@ -160,10 +158,10 @@ internal fun CtBiliAccountSheet(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(painterResource(R.drawable.ic_user), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(painterResource(R.drawable.ic_user), null, Modifier.size(22.dp), tint = CtTheme.colorScheme.primary)
                             Text(
                                 state.biliLocalName.ifBlank { "B 站账号" },
-                                style = MaterialTheme.typography.titleMedium,
+                                style = CtTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
                             )
@@ -174,8 +172,8 @@ internal fun CtBiliAccountSheet(
                         }
                         Text(
                             "当前播放通道：本机 B 站直连",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = CtTheme.typography.bodySmall,
+                            color = CtTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -195,14 +193,14 @@ internal fun CtBiliAccountSheet(
                         },
                         enabled = !actionBusy,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = com.itos.coui.shape.CouiShape(14.dp)
                     ) { Text(if (actionBusy) "刷新中…" else "刷新状态") }
                     OutlinedButton(
                         onClick = { confirmLogout = true },
                         enabled = !actionBusy,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        shape = com.itos.coui.shape.CouiShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CtTheme.colorScheme.error)
                     ) { Text("退出本机账号") }
                 }
             } else {
@@ -214,7 +212,7 @@ internal fun CtBiliAccountSheet(
                     },
                     enabled = state.owner > 0,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = com.itos.coui.shape.CouiShape(14.dp)
                 ) {
                     Icon(painterResource(R.drawable.ic_login), null, Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
@@ -227,7 +225,7 @@ internal fun CtBiliAccountSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("或使用另一台设备扫码登录", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                        Text("或使用另一台设备扫码登录", style = CtTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                         val session = qrSession
                         if (session != null && !qrExpired) {
                             CtBiliQrImage(session.url)
@@ -238,14 +236,14 @@ internal fun CtBiliAccountSheet(
                         }
                         Text(
                             qrStatus,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = CtTheme.typography.bodySmall,
+                            color = CtTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                         FilledTonalButton(
                             onClick = { qrAttempt++ },
                             enabled = !qrLoading,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = com.itos.coui.shape.CouiShape(12.dp)
                         ) {
                             Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))

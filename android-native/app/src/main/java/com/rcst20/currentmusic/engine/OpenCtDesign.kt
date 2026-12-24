@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,12 +13,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -48,10 +46,10 @@ import coil.request.ImageRequest
 import org.json.JSONObject
 
 internal object CtDimens {
-    val Page = 20.dp
+    val Page = com.itos.coui.layout.CouiPageDefaults.horizontalMargin
     val Section = 24.dp
     val Gap = 12.dp
-    val CardRadius = 20.dp
+    val CardRadius = 24.dp
     val PosterRadius = 14.dp
     val HeroRadius = 16.dp
     val PosterWidth = 132.dp
@@ -59,35 +57,35 @@ internal object CtDimens {
 }
 
 @Composable
-internal fun ctRatingColor(dark: Boolean): Color = MaterialTheme.colorScheme.tertiary
+internal fun ctRatingColor(dark: Boolean): Color = CtTheme.colorScheme.tertiary
 
 internal enum class CtStatusTone { OK, WARN, ERROR, NEUTRAL }
 
 @Composable
 internal fun CtStatusBadge(label: String, tone: CtStatusTone, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
+    val colors = CtTheme.colorScheme
     val (bg, fg) = when (tone) {
         CtStatusTone.OK -> colors.secondaryContainer to colors.onSecondaryContainer
         CtStatusTone.WARN -> colors.tertiaryContainer to colors.onTertiaryContainer
         CtStatusTone.ERROR -> colors.errorContainer to colors.onErrorContainer
         CtStatusTone.NEUTRAL -> colors.surfaceContainerHigh to colors.onSurfaceVariant
     }
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = bg, contentColor = fg) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium,
+    Surface(modifier = modifier, shape = CtTheme.shapes.small, color = bg, contentColor = fg) {
+        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = CtTheme.typography.labelMedium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** Material 3 tonal card surfaces. */ 
+/** COUI card surfaces. */ 
 @Composable
 internal fun CtSurfaceCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = CtTheme.shapes.large,
     elevated: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = CardDefaults.cardColors(containerColor = if (elevated) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow)
+    val colors = CardDefaults.cardColors(containerColor = if (elevated) CtTheme.colorScheme.surfaceContainerHigh else CtTheme.colorScheme.surfaceContainerLow)
     if (onClick != null) Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, content = content)
     else Card(modifier = modifier, shape = shape, colors = colors, content = content)
 }
@@ -107,19 +105,19 @@ internal fun CtEmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = CircleShape, color = CtTheme.colorScheme.secondaryContainer) {
                 Icon(
                     painterResource(icon), null,
                     Modifier.padding(14.dp).size(26.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = CtTheme.colorScheme.onSecondaryContainer
                 )
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(title, style = CtTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             if (description.isNotBlank()) {
                 Text(
                     description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = CtTheme.typography.bodySmall,
+                    color = CtTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -141,14 +139,13 @@ internal fun CtSearchBar(
     onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedTextField(
+    val colors = CtTheme.colorScheme
+    CtTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = placeholder,
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
-        shape = MaterialTheme.shapes.extraSmall,
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) },
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,7 +202,7 @@ internal fun CtSectionHeader(title: String, modifier: Modifier = Modifier, trail
         modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(title, style = CtTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         trailing?.invoke()
     }
@@ -219,8 +216,8 @@ internal fun CtExpandableText(text: String, collapsedLines: Int = 4) {
     Column(Modifier.fillMaxWidth().animateContentSize(animationSpec = EngineMotion.microSpring(reduced))) {
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 25.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = CtTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 25.sp),
+            color = CtTheme.colorScheme.onSurfaceVariant,
             maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) canExpand = it.hasVisualOverflow }
@@ -228,16 +225,16 @@ internal fun CtExpandableText(text: String, collapsedLines: Int = 4) {
         if (canExpand || expanded) {
             TextButton(
                 onClick = { expanded = !expanded },
-                modifier = Modifier.engineFocusRing(RoundedCornerShape(10.dp)),
+                modifier = Modifier.engineFocusRing(com.itos.coui.shape.CouiShape(10.dp)),
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
             ) {
-                Text(if (expanded) "收起" else "展开", style = MaterialTheme.typography.labelLarge)
+                Text(if (expanded) "收起" else "展开", style = CtTheme.typography.labelLarge)
             }
         }
     }
 }
 
-/** Material 3 film poster card with a progress indicator and tonal metadata. */
+/** COUI film poster card with progress and metadata. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CtPosterCard(
@@ -255,41 +252,40 @@ internal fun CtPosterCard(
     val meta = if (showSource && video.sourceName.isNotBlank()) ctSourceLabel(video.sourceName)
     else video.meta.replace(Regex("评分[ ]*[0-9]+(?:[.][0-9]+)?"), "").trim(' ', '·')
     val interaction = remember { MutableInteractionSource() }
-    val indication = LocalIndication.current
     val clickModifier = if (onLongClick != null) {
-        Modifier.combinedClickable(interactionSource = interaction, indication = indication, onClick = click, onLongClick = onLongClick)
-    } else Modifier.clickable(interactionSource = interaction, indication = indication, onClick = click)
-    val posterShape = RoundedCornerShape(CtDimens.PosterRadius)
+        Modifier.couiButtonFeedback(interactionSource = interaction, list = true).combinedClickable(interactionSource = interaction, indication = null, onClick = click, onLongClick = onLongClick)
+    } else Modifier.couiButtonFeedback(interactionSource = interaction, list = true).clickable(interactionSource = interaction, indication = null, onClick = click)
+    val posterShape = com.itos.coui.shape.CouiShape(CtDimens.PosterRadius)
     Card(
         modifier = modifier.engineFocusRing(posterShape).clip(posterShape).then(clickModifier),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = CtTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = CtTheme.colorScheme.surfaceContainerLow)
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                 
                 .clip(posterShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(CtTheme.colorScheme.surfaceContainerLow)
 
         ) {
             Icon(
                 painterResource(R.drawable.ic_tv), null,
                 Modifier.align(Alignment.Center).size(28.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .36f)
+                tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .36f)
             )
             AsyncImage(OpenCtApi.image(video.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             val badge = rank?.let { "#$it" } ?: progress?.let { "第 ${it.optInt("index") + 1} 集" }
             badge?.let {
-                val scheme = MaterialTheme.colorScheme
+                val scheme = CtTheme.colorScheme
                 val (badgeBg, badgeFg) = if (rank == 1) scheme.tertiaryContainer to scheme.onTertiaryContainer
                     else scheme.secondaryContainer to scheme.onSecondaryContainer
                 Surface(
-                    color = badgeBg, contentColor = badgeFg, shape = RoundedCornerShape(8.dp),
+                    color = badgeBg, contentColor = badgeFg, shape = com.itos.coui.shape.CouiShape(8.dp),
                     modifier = Modifier.align(Alignment.TopStart).padding(7.dp)
                 ) {
                     Text(
                         it,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = CtTheme.typography.labelSmall,
                         fontWeight = if (rank != null && rank <= 3) FontWeight.Bold else FontWeight.Medium,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                     )
@@ -304,27 +300,27 @@ internal fun CtPosterCard(
                 LinearProgressIndicator(
                     progress = { (progress.optDouble("position") / progress.optDouble("duration")).toFloat().coerceIn(0f, 1f) },
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
-                    color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = .22f)
+                    color = CtTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = .22f)
                 )
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 video.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = CtTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             if (sourceCount != null) Text(
                 if (sourceCount > 1) "$sourceCount 个来源" else ctSourceLabel(video.sourceName),
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary
+                style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.primary
             )
             CtRatingBadge(video)
             if (showQualities) CtMediaBadges(video.videoQuality, video.audioQuality)
             if (meta.isNotBlank()) Text(
                 meta,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CtTheme.typography.labelSmall,
+                color = CtTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -335,10 +331,10 @@ internal fun CtPosterCard(
 @Composable
 internal fun CtRatingBadge(video: CtVideo) {
     if (ctRatingValue(video.rating).isBlank()) return
-    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val dark = CtTheme.colorScheme.background.luminance() < .5f
     Text(
         "★ ${video.ratingSource} ${video.rating}",
-        style = MaterialTheme.typography.labelMedium,
+        style = CtTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = ctRatingColor(dark)
     )
@@ -355,11 +351,11 @@ internal fun CtMediaBadges(video: String, audio: String, actual: Boolean = false
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         labels.forEach { label ->
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(8.dp)
+                color = CtTheme.colorScheme.surfaceContainerHigh,
+                shape = com.itos.coui.shape.CouiShape(8.dp)
             ) {
                 Text(
-                    label, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    label, style = CtTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
@@ -370,17 +366,17 @@ internal fun CtMediaBadges(video: String, audio: String, actual: Boolean = false
 @Composable
 internal fun CtPosterSkeleton(modifier: Modifier = Modifier) {
     // Calm tonal placeholder keeps the viewport free of multi-card shimmer flicker.
-    val fill = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+    val fill = CtTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
     Column(modifier) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(CtDimens.PosterRadius))
+                .clip(com.itos.coui.shape.CouiShape(CtDimens.PosterRadius))
                 .background(fill)
         )
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth(.82f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(fill))
+        Box(Modifier.fillMaxWidth(.82f).height(12.dp).clip(com.itos.coui.shape.CouiShape(6.dp)).background(fill))
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth(.55f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(fill))
+        Box(Modifier.fillMaxWidth(.55f).height(10.dp).clip(com.itos.coui.shape.CouiShape(5.dp)).background(fill))
     }
 }
 
@@ -411,7 +407,6 @@ internal fun CtEpisodeGrid(count: Int, selected: Int, columns: Int, onSelect: (I
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CtEpisodeSheet(
     title: String, count: Int, selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit
@@ -419,8 +414,8 @@ internal fun CtEpisodeSheet(
     CtModalSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("共 $count 集", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = CtTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("共 $count 集", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(14.dp))
             val grid = rememberLazyGridState(initialFirstVisibleItemIndex = selected.coerceIn(0, (count - 1).coerceAtLeast(0)))

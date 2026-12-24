@@ -46,16 +46,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Preserve the existing compileSdk 37.0 configuration. SDK Manager may
-          # list the zero-minor platform with or without the .0 suffix.
-          sdkmanager 'build-tools;36.0.0'
-          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" && ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]]; then
-            sdkmanager 'platforms;android-37.0' || true
-          fi
-          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" && ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]]; then
-            sdkmanager 'platforms;android-37'
-          fi
-          [[ -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || -f "$ANDROID_HOME/platforms/android-37/android.jar" ]]
+          # COUI-Kit 17.0.3-alpha2 compiles against Android SDK 37.2.
+          sdkmanager 'build-tools;36.0.0' 'platforms;android-37.2'
+          test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
 
       - name: Build unsigned Release with R8 Full
         shell: bash
@@ -64,7 +57,7 @@ jobs:
           # Release explicitly has no signing config; R8 full mode is the AGP default.
           # GitHub web uploads/ZIP extraction can discard the executable bit.
           # Bash can read the wrapper without requiring chmod or Git file-mode changes.
-          bash ./gradlew --no-daemon :app:assembleRelease
+          bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
 
       - name: Verify and prepare unsigned APK
         shell: bash

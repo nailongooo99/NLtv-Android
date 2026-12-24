@@ -1,17 +1,17 @@
 plugins {
-    id("com.android.application") version "9.1.1"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.rcst20.currentmusic.engine"
     compileSdk {
-        version = release(37) { minorApiLevel = 0 }
+        version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
         applicationId = "com.rcst20.currentmusic.engine"
-        minSdk = 26
+        minSdk = 33
         targetSdk = 36
         versionCode = 63
         versionName = "0.8.12"
@@ -45,15 +45,13 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.compose.material3:material3")
-    implementation("com.google.android.material:material:1.13.0")
+    implementation(project(":coui"))
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     implementation("androidx.media3:media3-ui:1.11.1")
     implementation("androidx.media3:media3-ui-compose:1.11.1")
-    implementation("androidx.media3:media3-ui-compose-material3:1.11.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.zxing:core:3.5.4")

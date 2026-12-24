@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -80,7 +78,6 @@ internal fun CtChartPreview(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
     var section by rememberSaveable { mutableStateOf("热榜") }
@@ -212,12 +209,12 @@ private fun CtDiscoverResults(
                             if (more && error == null) {
                                 FilledTonalButton(
                                     onClick = { page++ }, enabled = !busy,
-                                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)
+                                    modifier = Modifier.weight(1f), shape = com.itos.coui.shape.CouiShape(14.dp)
                                 ) { Text("加载更多") }
                             }
                             OutlinedButton(
                                 onClick = { reload() }, enabled = !busy,
-                                shape = RoundedCornerShape(14.dp)
+                                shape = com.itos.coui.shape.CouiShape(14.dp)
                             ) { Text("刷新") }
                         }
                     }

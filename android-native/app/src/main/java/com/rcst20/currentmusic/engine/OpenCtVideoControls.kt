@@ -14,9 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,13 +29,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
-import androidx.media3.ui.compose.material3.PlayerDefaults
-import androidx.media3.ui.compose.material3.buttons.PlaybackSpeedToggleButton
 import androidx.media3.ui.compose.state.rememberPlaybackSpeedState
 import kotlinx.coroutines.delay
 
-/** OpenCT video surface driven by the official Media3 Material3 Compose player. */
+/** OpenCT video surface driven by the Media3 content frame with native COUI controls. */
 @Composable
 internal fun OpenCtVideoStage(
     player: MediaController?, pip: Boolean, fullscreen: Boolean, isLive: Boolean,
@@ -97,21 +94,19 @@ internal fun OpenCtVideoStage(
                         Icon(painterResource(R.drawable.ic_back), "返回", tint = Color.White)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium,
+                        Text(title, color = Color.White, style = CtTheme.typography.titleMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (episodeLabel.isNotBlank()) Text(episodeLabel, color = Color.White.copy(alpha = .72f),
-                            style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            style = CtTheme.typography.labelSmall, maxLines = 1)
                     }
                 }
             }
         }
     }
-    MaterialTheme(colorScheme = Dark) {
+    CtTheme(colorScheme = Dark) {
         BoxWithConstraints(modifier.background(Color.Black)) {
             val stageHeight = maxHeight
-            androidx.media3.ui.compose.material3.Player(
-                player = player,
-                surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+            ContentFrame(player = player, surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
                 modifier = Modifier.fillMaxSize().combinedClickable(
                     interactionSource = interaction, indication = null,
                     onClick = { controls = !controls },
@@ -130,21 +125,23 @@ internal fun OpenCtVideoStage(
                             if (event.type == PointerEventType.Press) activity++
                         }
                     }
-                },
-                showControls = controls && !pip && error == null,
-                topControls = topBar,
-                bottomControls = { playerArg, visible ->
-                    PlayerDefaults.BottomControls(
-                        player = playerArg,
-                        visible = visible,
-                        modifier = if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) else Modifier,
-                        above = { _ ->
-                            if (fullscreen && stageHeight >= 240.dp && mediaInfo.isNotBlank())
-                                Text(mediaInfo, color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                        },
-                        below = { _ ->
+                }
+            )
+            topBar?.invoke(this, player, controls && !pip && error == null)
+            AnimatedVisibility(
+                visible = controls && !pip && error == null,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = EngineMotion.overlayEnter(reduced), exit = EngineMotion.overlayExit(reduced)
+            ) {
+                Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = .75f))))
+                    .then(if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) else Modifier)) {
+                    if (fullscreen && stageHeight >= 240.dp && mediaInfo.isNotBlank())
+                        Text(mediaInfo, color = Color.White.copy(alpha = .8f), style = CtTheme.typography.labelSmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                    CtPlaybackTransport(player, isLive, onInteraction = { activity++ })
                             Row(
                                 Modifier.fillMaxWidth().background(
                                     Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .62f)))
@@ -170,10 +167,7 @@ internal fun OpenCtVideoStage(
                                 } else {
                                     Spacer(Modifier.weight(1f))
                                 }
-                                PlaybackSpeedToggleButton(
-                                    playerArg,
-                                    speedSelection = listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f, 3f)
-                                )
+                                CtPlaybackSpeedButton(player)
                                 CtStageActionPill("小窗", onClick = onPip)
                                 IconButton(onClick = onFullscreen, modifier = Modifier.engineFocusRing(CircleShape)) {
                                     Icon(
@@ -182,9 +176,9 @@ internal fun OpenCtVideoStage(
                                     )
                                 }
                             }
-                        })
-                },
-                errorOverlay = { _ ->
+
+                }
+            }
                     if (error != null) OpenCtVideoOverlay(Modifier.align(Alignment.Center).padding(16.dp)) {
                         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(error, color = Color.White)
@@ -198,8 +192,6 @@ internal fun OpenCtVideoStage(
                             }
                         }
                     }
-                }
-            )
             if (!pip) CtDanmakuOverlay(
                 comments = danmaku,
                 player = player,
@@ -213,9 +205,9 @@ internal fun OpenCtVideoStage(
                 )
             )
             danmakuError?.let { message ->
-                Text(message, color = Color.White, style = MaterialTheme.typography.bodySmall,
+                Text(message, color = Color.White, style = CtTheme.typography.bodySmall,
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
-                        .background(Color.Black.copy(alpha = .55f), RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = .55f), com.itos.coui.shape.CouiShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp))
             }
             AnimatedVisibility(
@@ -225,9 +217,9 @@ internal fun OpenCtVideoStage(
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = if (fullscreen) 64.dp else 14.dp)
             ) {
                 Surface(color = Color.Black.copy(alpha = .68f), contentColor = Color.White,
-                    shape = RoundedCornerShape(50)) {
+                    shape = com.itos.coui.shape.CouiCapsuleShape) {
                     Text("2× 快进中", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge)
+                        style = CtTheme.typography.labelLarge)
                 }
             }
             if (loading && error == null) {
@@ -246,16 +238,95 @@ private fun CtStageActionPill(label: String, active: Boolean = false, onClick: (
         onClick = onClick,
         interactionSource = interaction,
         modifier = Modifier.engineFocusRing(CircleShape),
-        shape = RoundedCornerShape(50),
+        shape = com.itos.coui.shape.CouiCapsuleShape,
         color = if (active) Color.White.copy(alpha = .26f) else Color.White.copy(alpha = .13f),
         contentColor = Color.White
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.labelMedium,
+            style = CtTheme.typography.labelMedium,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
+    }
+}
+
+
+/** Media3 supplies player state and commands; COUI supplies seek and action visuals. */
+@Composable
+private fun CtPlaybackTransport(player: Player?, isLive: Boolean, onInteraction: () -> Unit) {
+    var revision by remember(player) { mutableIntStateOf(0) }
+    var position by remember(player) { mutableLongStateOf(0L) }
+    var duration by remember(player) { mutableLongStateOf(0L) }
+    var buffered by remember(player) { mutableLongStateOf(0L) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) { revision++ }
+        }
+        player?.addListener(listener)
+        onDispose { player?.removeListener(listener) }
+    }
+    LaunchedEffect(player) {
+        while (true) {
+            position = player?.currentPosition?.coerceAtLeast(0) ?: 0L
+            duration = player?.duration?.coerceAtLeast(0) ?: 0L
+            buffered = player?.bufferedPosition?.coerceAtLeast(0) ?: 0L
+            delay(250)
+        }
+    }
+    val ready = revision.let { player?.isCommandAvailable(Player.COMMAND_PLAY_PAUSE) == true }
+    val playing = player?.playWhenReady == true && player.playbackState != Player.STATE_ENDED
+    val canSeek = !isLive && duration > 0 && player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.itos.coui.button.Button(onClick = {
+            onInteraction()
+            player?.let { if (playing) it.pause() else {
+                if (it.playbackState == Player.STATE_ENDED && it.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) it.seekTo(0L)
+                it.play()
+            } }
+        }, enabled = ready, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+            if (playing) Text("暂停") else Text("播放")
+        }
+        if (canSeek) {
+            val total = duration
+            val percent = (position.toDouble() / total).toFloat().coerceIn(0f, 1f)
+            com.itos.coui.progressbar.ProgressBar(modifier = Modifier.weight(1f), progress = percent,
+                playing = playing, bufferedProgress = (buffered.toDouble() / total).toFloat().coerceIn(0f, 1f),
+                onSeek = { fraction -> onInteraction(); player?.seekTo((fraction * total).toLong().coerceIn(0L, total)) },
+                elapsedText = { ctTime((it * total / 1000).toLong()) }, durationText = ctTime(total / 1000))
+        } else {
+            Text(if (isLive) "直播" else ctTime(position / 1000), style = CtTheme.typography.labelSmall)
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun CtPlaybackSpeedButton(player: Player?) {
+    var speed by remember(player) { mutableFloatStateOf(player?.playbackParameters?.speed ?: 1f) }
+    var show by remember { mutableStateOf(false) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) { speed = player.playbackParameters.speed }
+        }
+        player?.addListener(listener)
+        onDispose { player?.removeListener(listener) }
+    }
+    val enabled = player?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == true
+    TextButton(onClick = { show = true }, enabled = enabled) { Text("${speed}×") }
+    if (show) CtModalSheet(onDismissRequest = { show = false }) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("播放速度", style = CtTheme.typography.titleLarge)
+            listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f, 3f).forEach { value ->
+                com.itos.coui.layout.Item(onClick = {
+                    if (player?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == true) player.setPlaybackSpeed(value)
+                    show = false
+                }, title = { Text("${value}×") }, trailing = {
+                    com.itos.coui.radiobutton.RadioButton(selected = speed == value)
+                })
+            }
+        }
     }
 }

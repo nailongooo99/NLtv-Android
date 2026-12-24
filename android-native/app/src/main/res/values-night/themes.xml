@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.NLtv" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorAccent">#1A8CFF</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

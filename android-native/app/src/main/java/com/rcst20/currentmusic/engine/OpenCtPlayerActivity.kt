@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -60,7 +59,7 @@ class OpenCtPlayerActivity : ComponentActivity() {
             val dark = appearance.theme == ThemeChoice.DARK ||
                 (appearance.theme != ThemeChoice.LIGHT && androidx.compose.foundation.isSystemInDarkTheme())
             val reduced = rememberReducedMotion()
-            MaterialTheme(colorScheme = nltvColors(dark, this)) {
+            CtTheme(colorScheme = nltvColors(dark, this)) {
                 CompositionLocalProvider(
                     LocalReducedMotion provides reduced
                 ) {
@@ -293,7 +292,7 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
             else -> originalOrientation
         }
     }
-    val lightSystemBars = !fullscreen && !pip && MaterialTheme.colorScheme.background.luminance() > .5f
+    val lightSystemBars = !fullscreen && !pip && CtTheme.colorScheme.background.luminance() > .5f
     SideEffect {
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         bars.isAppearanceLightStatusBars = lightSystemBars
@@ -403,12 +402,12 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("选择清晰度", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text("选择清晰度", style = CtTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     val detailLine = listOfNotNull(
                         "通道：$channelLabel",
                         biliInfo?.label?.takeIf(String::isNotBlank)?.let { "当前：$it" }
                     ).joinToString(" · ")
-                    Text(detailLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(detailLine, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 CtRadioOptionRow(
                     title = "自动 · 最高可播",
@@ -435,7 +434,7 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                         showBiliAccount = true
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                    shape = com.itos.coui.shape.CouiShape(14.dp)
                 ) {
                     Text(if (state.biliLocalConnected) "管理本机 B 站直连" else "绑定本机 B 站直连")
                 }

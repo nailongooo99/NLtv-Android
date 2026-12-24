@@ -5,8 +5,6 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +27,7 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
     var choose by remember(video.key) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val dark = CtTheme.colorScheme.background.luminance() < .5f
     val ratingAccent = ctRatingColor(dark)
     suspend fun load(subject: CtVideo) {
         loading = true; message = null
@@ -73,19 +71,19 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
         }
     }
     val score = ctRatingValue(film.rating)
-    CtSurfaceCard(shape = RoundedCornerShape(20.dp)) {
+    CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(
                     score.ifBlank { "—" },
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp),
+                    style = CtTheme.typography.headlineLarge.copy(fontSize = 36.sp),
                     fontWeight = FontWeight.Bold,
-                    color = if (score.isNotBlank()) ratingAccent else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (score.isNotBlank()) ratingAccent else CtTheme.colorScheme.onSurfaceVariant
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         if (film.ratingSource == "豆瓣" || score.isBlank()) "豆瓣评分" else "条目评分",
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
+                        style = CtTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
                     )
                     if (score.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         repeat(5) { index ->
@@ -96,9 +94,9 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
                         }
                     }
                     if (film.ratingCount > 0) {
-                        Text("${film.ratingCount} 人评分", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${film.ratingCount} 人评分", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                     } else if (loading) {
-                        Text("读取评分资料…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("读取评分资料…", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (film.subjectSite == "douban" && film.subjectId.matches(Regex("[0-9]{1,12}"))) {
@@ -106,13 +104,13 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
                         onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://movie.douban.com/subject/${film.subjectId}/"))) }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = com.itos.coui.shape.CouiShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) { Text("豆瓣 ↗", style = MaterialTheme.typography.labelMedium) }
+                    ) { Text("豆瓣 ↗", style = CtTheme.typography.labelMedium) }
                 }
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            message?.let { Text(it, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant) }
             if (!loading && (message != null || film.subjectSite != "douban" || score.isBlank())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (candidates.isNotEmpty()) TextButton(onClick = { choose = true }) { Text("选择豆瓣条目") }
@@ -127,12 +125,12 @@ internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolv
             contentPadding = PaddingValues(CtDimens.Page),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item { Text("选择对应的豆瓣版本", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp)) }
+            item { Text("选择对应的豆瓣版本", style = CtTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp)) }
             items(candidates, key = { it.subjectId }) { subject ->
-                CtSurfaceCard(onClick = { choose = false; scope.launch { load(subject) } }, shape = RoundedCornerShape(14.dp)) {
+                CtSurfaceCard(onClick = { choose = false; scope.launch { load(subject) } }, shape = com.itos.coui.shape.CouiShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(subject.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        if (subject.year.isNotBlank()) Text(subject.year, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(subject.title, style = CtTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                        if (subject.year.isNotBlank()) Text(subject.year, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

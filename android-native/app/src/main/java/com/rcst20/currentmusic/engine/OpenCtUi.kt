@@ -17,13 +17,12 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -58,7 +57,6 @@ private enum class CtTab(val label: String, val icon: Int) {
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
     val state by tv.state.collectAsStateWithLifecycle()
@@ -106,7 +104,7 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
     }
     BackHandler(selected != null || route.isNotBlank(), back)
     val reduced = rememberReducedMotion()
-    MaterialTheme(colorScheme = nltvColors(dark, context)) {
+    CtTheme(colorScheme = nltvColors(dark, context)) {
         Surface(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalReducedMotion provides reduced) {
             if (selected != null) {
@@ -144,23 +142,11 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                             )
                         },
                         bottomBar = {
-                            if (showNavigation && !wide) NavigationBar {
-                                CtTab.entries.forEach { destination ->
-                                    NavigationBarItem(selected = tab == destination, onClick = { tab = destination },
-                                        icon = { Icon(painterResource(destination.icon), null) },
-                                        label = { Text(destination.label) })
-                                }
-                            }
+                            if (showNavigation && !wide) CtBottomNavigation(tab) { tab = it }
                         }
                     ) { padding ->
                         Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                            if (showNavigation && wide) NavigationRail {
-                                CtTab.entries.forEach { destination ->
-                                    NavigationRailItem(selected = tab == destination, onClick = { tab = destination },
-                                        icon = { Icon(painterResource(destination.icon), null) },
-                                        label = { Text(destination.label) })
-                                }
-                            }
+                            if (showNavigation && wide) CtWideNavigation(tab) { tab = it }
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 CompositionLocalProvider(LocalShellPadding provides PaddingValues(0.dp)) {
                                     when (route) {
@@ -199,9 +185,9 @@ internal fun CtBody(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun CtMessage(text: String, error: Boolean = false, retry: (() -> Unit)? = null) {
-    val colors = MaterialTheme.colorScheme
+    val colors = CtTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = com.itos.coui.shape.CouiShape(18.dp),
         color = if (error) colors.errorContainer else colors.surfaceContainerLow,
         contentColor = if (error) colors.onErrorContainer else colors.onSurface
     ) {
@@ -212,7 +198,7 @@ internal fun CtMessage(text: String, error: Boolean = false, retry: (() -> Unit)
         ) {
             Text(
                 text,
-                style = MaterialTheme.typography.bodyMedium,
+                style = CtTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
             )
             retry?.let { TextButton(onClick = it) { Text("重试") } }
@@ -238,16 +224,16 @@ private fun CtHeroBanner(items: List<JSONObject>?, error: String?, onRetry: () -
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 12.dp) { page ->
             val film = featured[page]
-            Card(onClick = { open(film) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+            Card(onClick = { open(film) }, modifier = Modifier.fillMaxWidth(), shape = CtTheme.shapes.large) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.widthIn(max = 132.dp).weight(.37f).aspectRatio(2f / 3f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Box(Modifier.widthIn(max = 132.dp).weight(.37f).aspectRatio(2f / 3f).clip(CtTheme.shapes.medium).background(CtTheme.colorScheme.surfaceContainerHigh)) {
                         AsyncImage(OpenCtApi.image(film.cover), film.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
                     Column(Modifier.weight(.63f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("本周热映 #${page + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(film.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text("本周热映 #${page + 1}", style = CtTheme.typography.labelMedium, color = CtTheme.colorScheme.primary)
+                        Text(film.title, style = CtTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         CtRatingBadge(film)
-                        if (film.year.isNotBlank()) Text(film.year, style = MaterialTheme.typography.bodyMedium)
+                        if (film.year.isNotBlank()) Text(film.year, style = CtTheme.typography.bodyMedium)
                         Button(onClick = { open(film) }) { Text("查看详情") }
                     }
                 }
@@ -256,7 +242,7 @@ private fun CtHeroBanner(items: List<JSONObject>?, error: String?, onRetry: () -
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             repeat(featured.size) { index ->
                 Box(Modifier.padding(4.dp).size(if (index == pager.currentPage) 10.dp else 8.dp)
-                    .clip(CircleShape).background(if (index == pager.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
+                    .clip(CircleShape).background(if (index == pager.currentPage) CtTheme.colorScheme.primary else CtTheme.colorScheme.outlineVariant))
             }
         }
     }
@@ -267,16 +253,16 @@ private fun CtContinueCard(video: CtVideo, progress: JSONObject, onClick: () -> 
     val duration = progress.optLong("duration")
     val position = progress.optLong("position")
     val ratio = if (duration > 0) (position.toDouble() / duration.toDouble()).toFloat().coerceIn(0f, 1f) else 0f
-    val posterShape = RoundedCornerShape(12.dp)
-    CtSurfaceCard(modifier = Modifier.width(248.dp), onClick = onClick, shape = RoundedCornerShape(18.dp)) {
+    val posterShape = com.itos.coui.shape.CouiShape(12.dp)
+    CtSurfaceCard(modifier = Modifier.width(248.dp), onClick = onClick, shape = com.itos.coui.shape.CouiShape(18.dp)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.width(62.dp).height(92.dp)
 
                     .clip(posterShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(CtTheme.colorScheme.surfaceContainerHigh)
             ) {
-                Icon(painterResource(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
+                Icon(painterResource(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
                 AsyncImage(OpenCtApi.image(video.cover), video.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(
                     Modifier
@@ -290,23 +276,23 @@ private fun CtContinueCard(video: CtVideo, progress: JSONObject, onClick: () -> 
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(video.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("第 ${progress.optInt("index") + 1} 集", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(video.title, style = CtTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("第 ${progress.optInt("index") + 1} 集", style = CtTheme.typography.labelMedium, color = CtTheme.colorScheme.primary)
                 if (duration > 0) {
                     Text(
                         "${ctTime(position)} / ${ctTime(duration)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = CtTheme.typography.labelSmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     LinearProgressIndicator(
                         progress = { ratio },
                         modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        color = CtTheme.colorScheme.primary,
+                        trackColor = CtTheme.colorScheme.surfaceContainerHighest
                     )
                 } else if (video.sourceName.isNotBlank()) {
-                    Text(ctSourceLabel(video.sourceName), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -361,7 +347,7 @@ private fun CtHomePage(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(CtTheme.colorScheme.surface)
                     .padding(top = stickyTopPad)
             ) {
                 LazyRow(
@@ -373,7 +359,7 @@ private fun CtHomePage(
                     }
                 }
                 if (shortcutsStuck) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .28f))
+                    HorizontalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .28f))
                 }
             }
         }
@@ -437,7 +423,7 @@ private fun CtHomePage(
 
 @Composable
 internal fun CtVideoRow(video: CtVideo, progress: JSONObject? = null, click: () -> Unit, remove: (() -> Unit)? = null) {
-    val posterShape = RoundedCornerShape(10.dp)
+    val posterShape = com.itos.coui.shape.CouiShape(10.dp)
     CtSurfaceCard(onClick = click, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(12.dp),
@@ -448,36 +434,36 @@ internal fun CtVideoRow(video: CtVideo, progress: JSONObject? = null, click: () 
                 Modifier.width(64.dp).height(96.dp)
 
                     .clip(posterShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(CtTheme.colorScheme.surfaceContainerHigh)
             ) {
-                Icon(painterResource(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
+                Icon(painterResource(R.drawable.ic_tv), null, Modifier.align(Alignment.Center).size(22.dp), tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .42f))
                 AsyncImage(OpenCtApi.image(video.cover), video.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(video.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(video.title, style = CtTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (video.sourceName.isNotBlank()) {
-                    Text(ctSourceLabel(video.sourceName), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 progress?.let { p ->
                     val duration = p.optLong("duration")
                     val position = p.optLong("position")
                     Text(
                         if (duration > 0) "第 ${p.optInt("index") + 1} 集 · ${ctTime(position)} / ${ctTime(duration)}" else "第 ${p.optInt("index") + 1} 集",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary
+                        style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.primary
                     )
                     if (duration > 0) {
                         LinearProgressIndicator(
                             progress = { (position.toDouble() / duration.toDouble()).toFloat().coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            color = CtTheme.colorScheme.primary,
+                            trackColor = CtTheme.colorScheme.surfaceContainerHighest
                         )
                     }
                 }
             }
             remove?.let {
                 IconButton(onClick = it, modifier = Modifier.engineFocusRing(CircleShape)) {
-                    Icon(painterResource(R.drawable.ic_clear), "删除${video.title}", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(painterResource(R.drawable.ic_clear), "删除${video.title}", Modifier.size(18.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -503,11 +489,11 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("收藏与追剧", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("收藏与追剧", style = CtTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(
                     if (managing) "点击海报右上角移除收藏" else "共 ${favorites.size} 部 · 长按海报可快速移出",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = CtTheme.typography.bodySmall,
+                    color = CtTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (favorites.isNotEmpty()) {
@@ -542,8 +528,8 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
                                     Surface(
                                         onClick = { tv.toggleFavorite(video) },
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        color = CtTheme.colorScheme.errorContainer,
+                                        contentColor = CtTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
@@ -578,8 +564,8 @@ private fun CtHistoryPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
         item(key = "header") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("观看历史", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("共 ${rows.size} 条记录", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("观看历史", style = CtTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("共 ${rows.size} 条记录", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 if (rows.isNotEmpty()) TextButton(onClick = { clear = true }) { Text("清空") }
             }
@@ -602,7 +588,7 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, live: () -> Uni
     val watched = remember(state.revision) { tv.store?.map("watch").orEmpty().size }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Text("我的", style = MaterialTheme.typography.headlineMedium)
+            Text("我的", style = CtTheme.typography.headlineMedium)
             CtSurfaceCard(Modifier.padding(top = 12.dp)) {
                 ListItem(headlineContent = { Text("本机观影记录") }, supportingContent = { Text("收藏 $favorites 部 · 观看 $watched 部") },
                     leadingContent = { Icon(painterResource(R.drawable.ic_library), null) })
@@ -624,14 +610,63 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, live: () -> Uni
 
 @Composable
 internal fun CtConfirm(title: String, description: String, dismiss: () -> Unit, confirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = dismiss, title = { Text(title) }, text = { Text(description) },
-        confirmButton = { TextButton(onClick = confirm) { Text("确认") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("取消") } }
+    com.itos.coui.dialog.Dialog(
+        onDismissRequest = dismiss, title = title, message = description,
+        confirmAction = com.itos.coui.dialog.CouiDialogAction("确认", confirm,
+            style = com.itos.coui.button.CouiButtonStyle.Primary),
+        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", dismiss)
     )
 }
 
 internal fun ctTime(seconds: Long): String {
     val value = seconds.coerceAtLeast(0)
     return if (value >= 3600) "%d:%02d:%02d".format(value / 3600, value / 60 % 60, value % 60) else "%d:%02d".format(value / 60, value % 60)
+}
+
+
+/** Android 14+ uses the reference floating navigation; API 33 uses its native capsule buttons.
+ * The same tab selection and adaptive screen structure are kept on every device. */
+@Composable
+private fun CtBottomNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
+    if (android.os.Build.VERSION.SDK_INT >= 34) {
+        val items = CtTab.entries.map { destination ->
+            com.itos.coui.navigation.CouiNavigationItem(destination.label,
+                androidx.compose.ui.graphics.vector.ImageVector.vectorResource(destination.icon))
+        }
+        com.itos.coui.navigation.NavigationBar(items = items, selectedIndex = tab.ordinal,
+            onSelection = { onSelected(CtTab.entries[it]) })
+    } else {
+        Row(Modifier.fillMaxWidth().background(CtTheme.colorScheme.background)
+            .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(com.itos.coui.shape.CouiCapsuleShape).background(CtTheme.colorScheme.surfaceContainerLow)
+            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            CtTab.entries.forEach { destination ->
+                CtNavItem(destination, tab == destination, Modifier.weight(1f)) { onSelected(destination) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CtWideNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
+    Column(Modifier.width(96.dp).fillMaxHeight().background(CtTheme.colorScheme.background)
+        .padding(horizontal = 8.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CtTab.entries.forEach { destination ->
+            CtNavItem(destination, tab == destination, Modifier.fillMaxWidth()) { onSelected(destination) }
+        }
+    }
+}
+
+@Composable
+private fun CtNavItem(destination: CtTab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = if (selected) com.itos.coui.button.CouiButtonDefaults.secondaryColors().copy(
+        surface = CtTheme.colorScheme.primaryContainer, content = CtTheme.colorScheme.primary)
+        else com.itos.coui.button.CouiButtonDefaults.transparentColors()
+    com.itos.coui.button.Button(modifier = modifier, onClick = onClick, colors = colors,
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Icon(painterResource(destination.icon), null)
+            Text(destination.label, style = CtTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
 }

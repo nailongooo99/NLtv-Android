@@ -1,9 +1,7 @@
 package com.rcst20.currentmusic.engine
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -23,25 +21,26 @@ internal fun shellContentPadding(horizontal: Dp = 0.dp, extraTop: Dp = 0.dp, ext
 }
 
 @Composable
-internal fun CtControlSurface(modifier: Modifier = Modifier, shape: RoundedCornerShape = CircleShape,
+internal fun CtControlSurface(modifier: Modifier = Modifier, shape: Shape = com.itos.coui.shape.CouiCapsuleShape,
     content: @Composable BoxScope.() -> Unit) {
-    Surface(modifier = modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
+    Surface(modifier = modifier, shape = shape, color = CtTheme.colorScheme.surfaceContainerHigh) {
         Box(content = content)
     }
 }
 
 @Composable
-internal fun CtPanel(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.large,
+internal fun CtPanel(modifier: Modifier = Modifier, shape: Shape = CtTheme.shapes.large,
     content: @Composable BoxScope.() -> Unit) {
-    Surface(modifier = modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier = modifier, shape = shape, color = CtTheme.colorScheme.surfaceContainerLow) {
         Box(content = content)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CtModalSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    val visible = remember { mutableStateOf(true) }
+    com.itos.coui.sheet.BottomSheet(visible = visible, onDismissRequest = onDismissRequest,
+        showDragHandle = true, scrollableContent = false) {
         Column(Modifier.fillMaxWidth(), content = content)
     }
 }

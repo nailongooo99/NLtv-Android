@@ -6,8 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,12 +87,12 @@ internal fun CtWatchInfo(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             film?.title ?: "OpenCT 播放",
-                            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 31.sp),
+                            style = CtTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 31.sp),
                             fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             if (isLive) "电视直播" else if (count > 0) "第 ${index + 1} 集 / 共 $count 集" else "正在读取影片资料",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant
                         )
                         film?.let { CtRatingBadge(it) }
                     }
@@ -102,10 +100,10 @@ internal fun CtWatchInfo(
                         FilledTonalIconButton(
                             onClick = onFavorite,
                             modifier = Modifier.size(48.dp),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = com.itos.coui.shape.CouiShape(14.dp),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = if (favorite) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                containerColor = if (favorite) CtTheme.colorScheme.primaryContainer else CtTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurfaceVariant
                             )
                         ) {
                             Icon(painterResource(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
@@ -148,26 +146,26 @@ internal fun CtWatchInfo(
                 CtMediaBadges(info.video, info.audio, actual = true)
             }
             if (!isLive && video != null) item(key = "source") {
-                CtSurfaceCard(onClick = onSource, shape = RoundedCornerShape(16.dp)) {
+                CtSurfaceCard(onClick = onSource, shape = com.itos.coui.shape.CouiShape(16.dp)) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(painterResource(R.drawable.ic_tv), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(painterResource(R.drawable.ic_tv), null, Modifier.size(22.dp), tint = CtTheme.colorScheme.primary)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("播放来源", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(ctSourceLabel(video.sourceName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                            Text("播放来源", style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                            Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                         }
-                        Text("切换", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text("切换", style = CtTheme.typography.labelLarge, color = CtTheme.colorScheme.primary)
+                        Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(17.dp), tint = CtTheme.colorScheme.primary)
                     }
                 }
             }
             if (!isLive && count > 1) item(key = "episodes") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CtSectionHeader("选集") {
-                        Text("$count 集", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$count 集", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = onEpisodes, enabled = connected) { Text("全部") }
                     }
                     val list = rememberLazyListState(initialFirstVisibleItemIndex = (index - 1).coerceIn(0, count - 1))

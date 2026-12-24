@@ -4,10 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -104,7 +102,7 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
         item(key = "appearance") {
             CtSettingsGroup("外观") {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("主题", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("主题", style = CtTheme.typography.labelLarge, color = CtTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThemeChoice.entries.forEach { option ->
                             CtFilterPill(option.label, selected = appearance.theme == option) { appearance.theme(option) }
@@ -124,21 +122,27 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
         }
         item(key = "notice") {
             Text("B 站目录由流声引擎提供；播放使用已绑定的本机 B 站账号直连（凭据仅加密保存在本机，不上传服务器）。地区、会员或 DRM 限制会提示并提供官方入口。内容由已配置的第三方来源提供，请遵守来源许可与当地法律。",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
         }
     }
     if (showBiliAccount) CtBiliAccountSheet(tv, onDismiss = { showBiliAccount = false })
     if (showDanmakuSettings) CtDanmakuSettingsSheet(danmakuPrefs) { showDanmakuSettings = false }
-    if (importText) AlertDialog(onDismissRequest = { importText = false }, title = { Text("导入 CurrentTV / OpenCT 数据") }, text = {
-        Column { Text("与本机数据合并，同一条记录以导入内容为准。")
-            OutlinedTextField(text, { if (it.length <= 4_000_000) text = it }, label = { Text("备份 JSON") }, minLines = 4, maxLines = 8)
+    if (importText) com.itos.coui.dialog.Dialog(
+        onDismissRequest = { importText = false }, title = "导入 CurrentTV / OpenCT 数据",
+        confirmAction = com.itos.coui.dialog.CouiDialogAction("合并导入", enabled = text.isNotBlank(),
+            style = com.itos.coui.button.CouiButtonStyle.Primary, onClick = {
+                runCatching { tv.store?.import(text) }.onSuccess { status = "已导入 ${it ?: 0} 条记录"; tv.changed(); importText = false }
+                    .onFailure { status = "备份格式无效，请检查 JSON 内容" }
+            }),
+        dismissAction = com.itos.coui.dialog.CouiDialogAction("取消", { importText = false })
+    ) {
+        Column {
+            Text("与本机数据合并，观看历史保留最近播放记录。")
+            CtTextField(text, { if (it.length <= 4_000_000) text = it }, title = "备份 JSON", minLines = 4, maxLines = 8)
             status?.let { Text(it) }
         }
-    }, confirmButton = { TextButton(onClick = {
-        runCatching { tv.store?.import(text) }.onSuccess { status = "已导入 ${it ?: 0} 条记录"; tv.changed(); importText = false }
-            .onFailure { status = "备份格式无效，请检查 JSON 内容" }
-    }, enabled = text.isNotBlank()) { Text("合并导入") } }, dismissButton = { TextButton(onClick = { importText = false }) { Text("取消") } })
+    }
     if (confirm.isNotBlank()) CtConfirm(when (confirm) { "watch" -> "清空观看进度？"; "adMarks" -> "清空广告标记？"; else -> "清空收藏？" },
         "此操作仅删除本机记录，无法撤销。", { confirm = "" }) {
         tv.clear(confirm); confirm = ""

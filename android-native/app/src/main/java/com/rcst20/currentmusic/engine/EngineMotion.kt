@@ -24,8 +24,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -160,12 +158,12 @@ internal fun rememberReducedMotion(): Boolean {
 /** Visible two-layer keyboard/D-pad focus ring that does not alter touch layout or focus order. */
 @Composable
 internal fun Modifier.engineFocusRing(
-    shape: Shape = RoundedCornerShape(14.dp),
+    shape: Shape = com.itos.coui.shape.CouiShape(14.dp),
     focused: Boolean? = null,
-    ringColor: Color = MaterialTheme.colorScheme.primary
+    ringColor: Color = CtTheme.colorScheme.primary
 ): Modifier {
     val layoutDirection = LocalLayoutDirection.current
-    val contrastColor = MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
+    val contrastColor = CtTheme.colorScheme.background.copy(alpha = 0.85f)
     var trackedFocus by remember { mutableStateOf(false) }
     val active = focused ?: trackedFocus
     val focusTracker = if (focused == null) Modifier.onFocusChanged { trackedFocus = it.isFocused } else Modifier

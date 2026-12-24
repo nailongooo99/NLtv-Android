@@ -10,10 +10,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.runtime.*
+import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,16 +48,14 @@ internal fun CtFilterPill(
 
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CtTabs(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     if (labels.isEmpty()) return
     val index = labels.indexOf(selected).coerceAtLeast(0)
-    PrimaryTabRow(selectedTabIndex = index) {
-        labels.forEach { label -> Tab(selected = selected == label, onClick = { onSelect(label) }, text = {
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }) }
-    }
+    com.itos.coui.segmentbutton.SegmentedControl(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page),
+        labels = labels, selectedIndex = index, onSelected = { onSelect(labels[it]) }
+    )
 
 }
 
@@ -69,8 +66,10 @@ internal fun CtRadioOptionRow(
     onClick: () -> Unit,
     subtitle: String? = null
 ) {
+    val interaction = remember { MutableInteractionSource() }
     ListItem(
-        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        modifier = Modifier.couiButtonFeedback(interactionSource = interaction, list = true)
+            .selectable(selected = selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick),
         headlineContent = { Text(title) },
         supportingContent = if (subtitle != null) ({ Text(subtitle) }) else null,
         leadingContent = { RadioButton(selected = selected, onClick = null) }
@@ -90,7 +89,7 @@ internal fun CtChoiceMenu(title: String, options: Map<String, String>, value: St
         ) {
             item {
                 Text(
-                    title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    title, style = CtTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
             }

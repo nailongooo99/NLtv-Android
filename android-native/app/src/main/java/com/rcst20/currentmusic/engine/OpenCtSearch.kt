@@ -3,13 +3,11 @@ package com.rcst20.currentmusic.engine
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -145,7 +143,7 @@ internal fun CtSearchPage(
                             if (history.isNotEmpty()) TextButton(onClick = { clearHistory = true }) { Text("清空") }
                         }
                         if (history.isEmpty()) {
-                            Text("还没有搜索记录，输入片名或从下方热榜直接开始。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("还没有搜索记录，输入片名或从下方热榜直接开始。", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                         } else {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 history.forEach { q ->
@@ -162,21 +160,21 @@ internal fun CtSearchPage(
                     }
                 }
                 if (hot.isNotEmpty()) item(key = "hot") {
-                    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+                    val dark = CtTheme.colorScheme.background.luminance() < .5f
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         CtSectionHeader("豆瓣热榜")
                         CtSurfaceCard {
                             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                 hot.chunked(2).forEachIndexed { rowIdx, pair ->
-                                    if (rowIdx > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                                    if (rowIdx > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = CtTheme.colorScheme.outlineVariant.copy(alpha = .35f))
                                     Row(Modifier.fillMaxWidth()) {
                                         pair.forEachIndexed { colIdx, title ->
                                             val rank = rowIdx * 2 + colIdx + 1
-                                            val rankColor = if (rank == 1) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            val rankColor = if (rank == 1) CtTheme.colorScheme.tertiary else CtTheme.colorScheme.onSurfaceVariant
                                             Row(
                                                 Modifier.weight(1f)
-                                                    .engineFocusRing(RoundedCornerShape(10.dp))
-                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .engineFocusRing(com.itos.coui.shape.CouiShape(10.dp))
+                                                    .clip(com.itos.coui.shape.CouiShape(10.dp))
                                                     .clickable { submit(title) }
                                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -184,13 +182,13 @@ internal fun CtSearchPage(
                                             ) {
                                                 Text(
                                                     rank.toString(),
-                                                    style = MaterialTheme.typography.titleSmall,
+                                                    style = CtTheme.typography.titleSmall,
                                                     fontWeight = if (rank <= 3) FontWeight.Bold else FontWeight.Medium,
                                                     color = rankColor
                                                 )
                                                 Text(
                                                     title,
-                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    style = CtTheme.typography.bodyMedium,
                                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
                                                 )
@@ -210,19 +208,19 @@ internal fun CtSearchPage(
                     CtSurfaceCard(Modifier.padding(horizontal = CtDimens.Page, vertical = 6.dp)) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             candidates.take(6).forEachIndexed { idx, (title, origin) ->
-                                if (idx > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                                if (idx > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = CtTheme.colorScheme.outlineVariant.copy(alpha = .35f))
                                 Row(
                                     Modifier.fillMaxWidth()
-                                        .engineFocusRing(RoundedCornerShape(10.dp))
+                                        .engineFocusRing(com.itos.coui.shape.CouiShape(10.dp))
                                         .clickable { submit(title) }
                                         .padding(horizontal = 14.dp, vertical = 11.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                                        Text(origin, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(15.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
+                                    Text(title, style = CtTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    Surface(shape = com.itos.coui.shape.CouiShape(6.dp), color = CtTheme.colorScheme.surfaceContainerHigh) {
+                                        Text(origin, style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
                                     }
                                 }
                             }
@@ -237,7 +235,7 @@ internal fun CtSearchPage(
                     ) {
                         Text(
                             "${results.size} 部影片 · ${results.sumOf { it.sources.size }} 条片源${if (state.searching) " · 搜索中" else ""}",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f).padding(vertical = 4.dp)
                         )
                         if (state.searching) TextButton(onClick = tv::cancelSearch) { Text("暂停") }
@@ -307,8 +305,8 @@ internal fun CtSearchSourceSheet(
         ) {
             item {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(group.video.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("选择播放来源 · ${group.sourceCount} 个来源", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(group.video.title, style = CtTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("选择播放来源 · ${group.sourceCount} 个来源", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(group.sources.map(group::withDoubanSubject), key = { it.key }) { video ->
@@ -324,7 +322,7 @@ internal fun CtSearchSourceSheet(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 ctSourceLabel(video.sourceName),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = CtTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -332,13 +330,13 @@ internal fun CtSearchSourceSheet(
                             CtStatusBadge(statusText, statusTone)
                         }
                         if (video.source == CT_BILI_SOURCE) {
-                            Text("番剧目录 · 本机直连", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("番剧目录 · 本机直连", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                         } else {
                             CtMediaBadges(video.videoQuality, video.audioQuality)
                             CtRatingBadge(video)
                         }
                         if (video.meta.isNotBlank()) {
-                            Text(video.meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(video.meta, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

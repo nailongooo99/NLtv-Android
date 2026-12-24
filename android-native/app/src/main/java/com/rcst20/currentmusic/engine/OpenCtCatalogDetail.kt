@@ -3,7 +3,6 @@ package com.rcst20.currentmusic.engine
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,11 +11,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.itos.coui.effect.couiButtonFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,7 +73,7 @@ internal fun CtCatalogDetailPage(
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 1200f
         }
     }
-    val posterShape = RoundedCornerShape(CtDimens.HeroRadius)
+    val posterShape = com.itos.coui.shape.CouiShape(CtDimens.HeroRadius)
 
     val heroBlock: @Composable (Boolean) -> Unit = { applyParallax ->
         Box(Modifier.fillMaxWidth().clipToBounds()) {
@@ -100,19 +98,19 @@ internal fun CtCatalogDetailPage(
                         }
 
                         .clip(posterShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .background(CtTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_tv), null,
                         Modifier.align(Alignment.Center).size(30.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .38f)
+                        tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .38f)
                     )
                     AsyncImage(OpenCtApi.image(subject.cover), subject.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(subject.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(subject.title, style = CtTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (subject.meta.isNotBlank()) {
-                        Text(subject.meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        Text(subject.meta, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -136,7 +134,7 @@ internal fun CtCatalogDetailPage(
     }
 
     Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
@@ -153,7 +151,7 @@ internal fun CtCatalogDetailPage(
                         ctaButton(Modifier.padding(horizontal = CtDimens.Page))
                         Box(Modifier.padding(horizontal = CtDimens.Page)) { CtDetailRatingSection(seed, tv) { subject = it } }
                     }
-                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .24f))
+                    VerticalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
                         contentPadding = PaddingValues(top = 68.dp, bottom = 36.dp),
@@ -162,10 +160,10 @@ internal fun CtCatalogDetailPage(
                         item(key = "sources-title") {
                             Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 CtSectionHeader("播放来源") {
-                                    Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                Text("选择来源后查看选集并播放", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("选择来源后查看选集并播放", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         error?.let { message ->
@@ -214,17 +212,17 @@ internal fun CtCatalogDetailPage(
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background.copy(alpha = if (sourcesStuck) 0.95f else 0f))
+                                .background(CtTheme.colorScheme.background.copy(alpha = if (sourcesStuck) 0.95f else 0f))
                                 .then(if (sourcesStuck) Modifier.statusBarsPadding() else Modifier)
                                 .padding(top = topClearance, start = CtDimens.Page, end = CtDimens.Page, bottom = if (sourcesStuck) 8.dp else 0.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             CtSectionHeader("播放来源") {
-                                Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                             }
                             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            Text("选择来源后查看选集并播放", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (sourcesStuck) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .24f))
+                            Text("选择来源后查看选集并播放", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                            if (sourcesStuck) HorizontalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                         }
                     }
                     error?.let { message ->
@@ -272,7 +270,7 @@ internal fun CtCatalogDetailPage(
                     CtControlSurface(shape = CircleShape) {
                         Text(
                             subject.title,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = CtTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -287,7 +285,8 @@ internal fun CtCatalogDetailPage(
                         .engineFocusRing(CircleShape)
                         
                         .clip(CircleShape)
-                        .clickable(interactionSource = searchInteraction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
+                        .couiButtonFeedback(interactionSource = searchInteraction)
+                        .clickable(interactionSource = searchInteraction, indication = null, role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
                     shape = CircleShape
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -329,17 +328,17 @@ internal fun CtCatalogDetailPage(
 
 @Composable
 internal fun CtSourceResultRow(video: CtVideo, onClick: () -> Unit) {
-    CtSurfaceCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+    CtSurfaceCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = com.itos.coui.shape.CouiShape(18.dp)) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(ctSourceLabel(video.sourceName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 CtMediaBadges(video.videoQuality, video.audioQuality)
                 CtRatingBadge(video)
                 if (video.meta.isNotBlank()) {
-                    Text(video.meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(video.meta, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Icon(painterResource(R.drawable.ic_chevron), "查看选集", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_chevron), "查看选集", Modifier.size(20.dp), tint = CtTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

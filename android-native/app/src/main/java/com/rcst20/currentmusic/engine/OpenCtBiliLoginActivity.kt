@@ -20,8 +20,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +57,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            MaterialTheme(colorScheme = nltvColors(dark, this)) {
+            CtTheme(colorScheme = nltvColors(dark, this)) {
                 Box {
                     BiliWebLoginScreen(
                         owner = owner,
@@ -180,7 +178,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
         }
 
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            Modifier.fillMaxSize().background(CtTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             CtPanel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -191,7 +189,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
                     IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_back), "关闭") }
                     Text(
                         "网页登录哔哩哔哩",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = CtTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
@@ -213,13 +211,13 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
             }
             Surface(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                shape = com.itos.coui.shape.CouiShape(12.dp),
+                color = CtTheme.colorScheme.surfaceContainerLow
             ) {
                 Text(
                     "完成后将自动加密提取本机登录会话并立即清除浏览器 Cookie，不会上传至流声服务器。",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = CtTheme.typography.labelSmall,
+                    color = CtTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }

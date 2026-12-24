@@ -8,6 +8,18 @@ import org.json.JSONObject
 internal class OpenCtStore(context: Context, owner: Long) {
     private val prefs = context.getSharedPreferences("openct_data_$owner", Context.MODE_PRIVATE)
     private var state = runCatching { JSONObject(prefs.getString("state", "{}").orEmpty()) }.getOrDefault(JSONObject())
+    init {
+        // One-way migration of historical per-source entries; other maps are untouched.
+        state.optJSONObject("watch")?.let { old ->
+            val merged = CtWatchHistory.migrate(old)
+            if (merged.toString() != old.toString()) {
+                state.put("watch", merged)
+                save()
+            }
+        }
+    }
+    fun watchEntry(video: CtVideo): JSONObject? =
+        CtWatchHistory.find(state.optJSONObject("watch") ?: JSONObject(), video)
     fun snapshot(): JSONObject = JSONObject(state.toString())
     fun map(kind: String): List<JSONObject> = (state.optJSONObject(kind) ?: JSONObject()).let { o ->
         o.keys().asSequence().mapNotNull(o::optJSONObject).sortedByDescending { it.optLong("at") }.toList()
@@ -53,7 +65,11 @@ internal class OpenCtStore(context: Context, owner: Long) {
         require(kind in MAPS)
         val values = state.optJSONObject(kind) ?: JSONObject()
         if (data == null) values.remove(key)
-        else values.put(key, JSONObject(data.toString()).put("at", System.currentTimeMillis()))
+        else {
+            val record = JSONObject(data.toString()).put("at", System.currentTimeMillis())
+            if (kind == "watch") CtWatchHistory.merge(values, key, record, preferExistingIfNewer = false)
+            else values.put(key, record)
+        }
         state.put(kind, values)
         save()
     }
@@ -100,7 +116,16 @@ internal class OpenCtStore(context: Context, owner: Long) {
                         }
                         else -> CtVideo.parse(item).key
                     }
-                    put(kind, target, item); count++
+                    if (kind == "watch") {
+                        val values = state.optJSONObject(kind) ?: JSONObject()
+                        val record = JSONObject(item.toString())
+                        // Preserve backup timestamps so an old backup cannot overwrite newer progress.
+                        if (!record.has("at")) record.put("at", 0L)
+                        CtWatchHistory.merge(values, target, record, preferExistingIfNewer = true)
+                        state.put(kind, values)
+                        save()
+                    } else put(kind, target, item)
+                    count++
                 }
             }
         }

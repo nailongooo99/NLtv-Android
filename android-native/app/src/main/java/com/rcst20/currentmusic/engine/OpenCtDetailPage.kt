@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.itos.coui.shape.CouiCapsuleShape as CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,8 +57,16 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
     val base = data?.video ?: video
     val film = enriched?.let { ctWithSubject(base, it) } ?: base
     val count = data?.episodes?.size ?: 0
-    val record = tv.store?.entry("watch", video.key)
-    val resume = if (wanted >= 0 && count > 0) wanted.coerceIn(0, count - 1) to 0L else ctResume(record, count)
+    val record = tv.store?.watchEntry(film)
+    val historyResume = if (record != null && record.optInt("index") !in 0 until count)
+        0 to 0L else ctResume(record, count)
+    val resume = if (wanted >= 0 && count > 0) {
+        val target = wanted.coerceIn(0, count - 1)
+        // 同集换源时使用历史进度；不同集或来源集数不兼容时不套用旧时间。
+        if (record != null && wanted == record.optInt("index") && target == wanted)
+            target to (record.optLong("position").coerceAtLeast(0) * 1000L)
+        else target to 0L
+    } else historyResume
     val favorite = tv.store?.entry("favorites", video.key) != null
     val canPlayBili = state.biliLocalConnected
     val play: (Int, Long) -> Unit = { index, position ->
@@ -81,7 +87,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 1200f
         }
     }
-    val posterShape = RoundedCornerShape(CtDimens.HeroRadius)
+    val posterShape = com.itos.coui.shape.CouiShape(CtDimens.HeroRadius)
 
     val heroBlock: @Composable (Boolean) -> Unit = { applyParallax ->
         Box(Modifier.fillMaxWidth().clipToBounds()) {
@@ -107,19 +113,19 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                         }
 
                         .clip(posterShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .background(CtTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_tv), null,
                         Modifier.align(Alignment.Center).size(30.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .38f)
+                        tint = CtTheme.colorScheme.onSurfaceVariant.copy(alpha = .38f)
                     )
                     AsyncImage(OpenCtApi.image(film.cover), film.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         film.title,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 30.sp),
+                        style = CtTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 30.sp),
                         fontWeight = FontWeight.Bold,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
@@ -129,11 +135,11 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             tags.forEach { label ->
                                 Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .85f),
-                                    shape = RoundedCornerShape(8.dp)
+                                    color = CtTheme.colorScheme.surfaceContainerHigh.copy(alpha = .85f),
+                                    shape = com.itos.coui.shape.CouiShape(8.dp)
                                 ) {
                                     Text(
-                                        label, style = MaterialTheme.typography.labelSmall,
+                                        label, style = CtTheme.typography.labelSmall,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxLines = 1
                                     )
                                 }
@@ -143,15 +149,15 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     Text(
                         listOf(ctSourceLabel(film.sourceName), if (data != null) "$count 集" else "正在读取选集")
                             .filter(String::isNotBlank).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant
                     )
                     if (record != null) {
                         Text(
                             "上次看到第 ${record.optInt("index") + 1} 集 · ${ctTime(record.optLong("position"))}",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = CtTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = CtTheme.colorScheme.primary
                         )
                     }
                 }
@@ -195,8 +201,8 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 modifier = Modifier.size(52.dp).engineFocusRing(CircleShape),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = if (favorite) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    containerColor = if (favorite) CtTheme.colorScheme.primaryContainer else CtTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurface
                 )
             ) {
                 Icon(painterResource(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
@@ -207,8 +213,8 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 modifier = Modifier.size(52.dp).engineFocusRing(CircleShape),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = CtTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = CtTheme.colorScheme.onSurface
                 )
             ) {
                 Icon(painterResource(R.drawable.ic_refresh), "切换来源")
@@ -217,7 +223,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
     }
 
     Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
@@ -236,7 +242,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                             CtDetailRatingSection(data?.video ?: video, tv) { enriched = it }
                         }
                     }
-                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .24f))
+                    VerticalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
                         contentPadding = PaddingValues(top = 68.dp, bottom = 36.dp),
@@ -252,20 +258,20 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                                         TextButton(
                                             onClick = { ctOpenBili(context, seasonId = film.id.removePrefix("ss:").toLongOrNull()) },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                        ) { Text("B 站打开 ↗", style = MaterialTheme.typography.labelMedium) }
+                                        ) { Text("B 站打开 ↗", style = CtTheme.typography.labelMedium) }
                                     }
                                     Text(
                                         if (direct) "当前使用本机已绑定的 B 站账号（${state.biliLocalName}）直连播放；受会员或 DRM 限制时可前往官方页面。"
                                         else "绑定自己的本机 B 站账号后可直连播放，也可前往官方页面。",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = CtTheme.typography.bodySmall,
+                                        color = CtTheme.colorScheme.onSurfaceVariant
                                     )
                                     FilledTonalButton(
                                         onClick = { showBiliAccount = true },
                                         shape = CircleShape,
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                                     ) {
-                                        Text(if (state.biliLocalConnected) "管理本机 B 站直连" else "绑定本机 B 站直连", style = MaterialTheme.typography.labelMedium)
+                                        Text(if (state.biliLocalConnected) "管理本机 B 站直连" else "绑定本机 B 站直连", style = CtTheme.typography.labelMedium)
                                     }
                                 }
                             }
@@ -289,7 +295,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                         if (count > 0) item(key = "episodes") {
                             Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 CtSectionHeader("选集") {
-                                    Text("共 $count 集", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("共 $count 集", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                     if (count > 12) TextButton(onClick = { showAll = true }) { Text("全部") }
                                 }
                                 if (pageCount > 1) {
@@ -355,20 +361,20 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                                     TextButton(
                                         onClick = { ctOpenBili(context, seasonId = film.id.removePrefix("ss:").toLongOrNull()) },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                    ) { Text("B 站打开 ↗", style = MaterialTheme.typography.labelMedium) }
+                                    ) { Text("B 站打开 ↗", style = CtTheme.typography.labelMedium) }
                                 }
                                 Text(
                                     if (direct) "当前使用本机已绑定的 B 站账号（${state.biliLocalName}）直连播放；受会员或 DRM 限制时可前往官方页面。"
                                     else "绑定自己的本机 B 站账号后可直连播放，也可前往官方页面。",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = CtTheme.typography.bodySmall,
+                                    color = CtTheme.colorScheme.onSurfaceVariant
                                 )
                                 FilledTonalButton(
                                     onClick = { showBiliAccount = true },
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                                 ) {
-                                    Text(if (state.biliLocalConnected) "管理本机 B 站直连" else "绑定本机 B 站直连", style = MaterialTheme.typography.labelMedium)
+                                    Text(if (state.biliLocalConnected) "管理本机 B 站直连" else "绑定本机 B 站直连", style = CtTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -399,13 +405,13 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                             Column(
                                 Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.background.copy(alpha = if (episodesStuck) 0.95f else 0f))
+                                    .background(CtTheme.colorScheme.background.copy(alpha = if (episodesStuck) 0.95f else 0f))
                                     .then(if (episodesStuck) Modifier.statusBarsPadding() else Modifier)
                                     .padding(top = topClearance, start = CtDimens.Page, end = CtDimens.Page, bottom = if (episodesStuck) 8.dp else 0.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 CtSectionHeader("选集") {
-                                    Text("共 $count 集", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("共 $count 集", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                     if (count > 12) TextButton(onClick = { showAll = true }) { Text("全部") }
                                 }
                                 if (pageCount > 1) {
@@ -420,7 +426,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                                         }
                                     }
                                 }
-                                if (episodesStuck) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .24f))
+                                if (episodesStuck) HorizontalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                             }
                         }
                         item(key = "episodes-grid") {
@@ -471,7 +477,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     CtControlSurface(shape = CircleShape) {
                         Text(
                             film.title,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = CtTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -521,7 +527,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                                 Icon(
                                     painterResource(R.drawable.ic_heart),
                                     if (favorite) "取消追剧" else "收藏追剧",
-                                    tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    tint = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurface
                                 )
                             }
                             IconButton(onClick = changeSource) {

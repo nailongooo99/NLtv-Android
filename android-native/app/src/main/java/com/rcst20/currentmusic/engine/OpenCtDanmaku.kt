@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -469,12 +467,12 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
         else -> "全屏"
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CtSurfaceCard(shape = RoundedCornerShape(16.dp)) {
+        CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("不透明度", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    Text("${(config.opacity * 100).roundToInt()}%", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("不透明度", Modifier.weight(1f), style = CtTheme.typography.labelLarge)
+                    Text("${(config.opacity * 100).roundToInt()}%", style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 Slider(
                     value = config.opacity,
@@ -483,9 +481,9 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
                 )
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("弹幕字号", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    Text("${(config.fontScale * 100).roundToInt()}%", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("弹幕字号", Modifier.weight(1f), style = CtTheme.typography.labelLarge)
+                    Text("${(config.fontScale * 100).roundToInt()}%", style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 Slider(
                     value = config.fontScale,
@@ -494,9 +492,9 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
                 )
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("滚动速度", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    Text("${"%.1f".format(config.speed)}×", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("滚动速度", Modifier.weight(1f), style = CtTheme.typography.labelLarge)
+                    Text("${"%.1f".format(config.speed)}×", style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 Slider(
                     value = config.speed,
@@ -505,9 +503,9 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
                 )
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("显示区域", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    Text(areaLabel, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("显示区域", Modifier.weight(1f), style = CtTheme.typography.labelLarge)
+                    Text(areaLabel, style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 Slider(
                     value = config.displayArea,
@@ -516,9 +514,9 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
                 )
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("同屏上限", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    Text("${config.maxOnScreen} 条", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("同屏上限", Modifier.weight(1f), style = CtTheme.typography.labelLarge)
+                    Text("${config.maxOnScreen} 条", style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 Slider(
                     value = config.maxOnScreen.toFloat(),
@@ -528,9 +526,9 @@ internal fun CtDanmakuSettingsControls(prefs: OpenCtDanmakuPrefs) {
             }
         }
 
-        CtSurfaceCard(shape = RoundedCornerShape(16.dp)) {
+        CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("弹幕类型与样式", style = MaterialTheme.typography.labelLarge)
+                Text("弹幕类型与样式", style = CtTheme.typography.labelLarge)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -588,9 +586,9 @@ internal fun CtDanmakuSettingsSheet(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("弹幕显示设置", style = MaterialTheme.typography.titleLarge)
-                    Text("调整透明度、字号、速度、区域与屏蔽类型", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("弹幕显示设置", style = CtTheme.typography.titleLarge)
+                    Text("调整透明度、字号、速度、区域与屏蔽类型", style = CtTheme.typography.bodySmall,
+                        color = CtTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = onDismiss) { Text("完成") }
             }
@@ -649,10 +647,10 @@ internal fun CtDanmakuSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("B 站弹幕", style = MaterialTheme.typography.titleLarge)
+                            Text("B 站弹幕", style = CtTheme.typography.titleLarge)
                             Text("匹配视频或番剧弹幕，并在本机微调同步与显示效果。",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                style = CtTheme.typography.bodySmall,
+                                color = CtTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(checked = enabled, onCheckedChange = onEnabled)
                     }
@@ -672,35 +670,35 @@ internal fun CtDanmakuSheet(
                 }
             } else if (current != null && !matching) {
                 item {
-                    CtSurfaceCard(shape = RoundedCornerShape(16.dp), elevated = true) {
+                    CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp), elevated = true) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(current.title.ifBlank { title }, style = MaterialTheme.typography.titleSmall,
+                            Text(current.title.ifBlank { title }, style = CtTheme.typography.titleSmall,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${current.part.ifBlank { "第 ${current.page} 集" }} · ${current.id}",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                             when {
-                                !enabled -> Text("弹幕当前已关闭", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                loadingComments -> Text("正在获取弹幕数据…", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary)
+                                !enabled -> Text("弹幕当前已关闭", style = CtTheme.typography.labelSmall,
+                                    color = CtTheme.colorScheme.onSurfaceVariant)
+                                loadingComments -> Text("正在获取弹幕数据…", style = CtTheme.typography.labelSmall,
+                                    color = CtTheme.colorScheme.primary)
                                 commentsError != null -> Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(commentsError, style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                                    Text(commentsError, style = CtTheme.typography.labelSmall,
+                                        color = CtTheme.colorScheme.error, modifier = Modifier.weight(1f))
                                     TextButton(onClick = onRetryComments) { Text("重试") }
                                 }
-                                else -> Text("已载入 $loadedCount 条弹幕", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                else -> Text("已载入 $loadedCount 条弹幕", style = CtTheme.typography.labelSmall,
+                                    color = CtTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
                 }
                 item {
-                    CtSurfaceCard(shape = RoundedCornerShape(16.dp)) {
+                    CtSurfaceCard(shape = com.itos.coui.shape.CouiShape(16.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("时间偏移 · ${"%+.1f".format(offset)} 秒", style = MaterialTheme.typography.labelLarge)
+                            Text("时间偏移 · ${"%+.1f".format(offset)} 秒", style = CtTheme.typography.labelLarge)
                             Slider(offset, { offset = it }, valueRange = -60f..60f, modifier = Modifier.fillMaxWidth())
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(onClick = { offset = (offset - 1f).coerceIn(-60f, 60f) }) { Text("−1s") }
@@ -715,19 +713,19 @@ internal fun CtDanmakuSheet(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = { onSave(current.copy(offsetMs = (offset * 1000).roundToInt().toLong())) },
-                            shape = RoundedCornerShape(12.dp)) { Text("保存偏移") }
+                            shape = com.itos.coui.shape.CouiShape(12.dp)) { Text("保存偏移") }
                         OutlinedButton(onClick = { matching = true; results = emptyList() },
-                            shape = RoundedCornerShape(12.dp)) { Text("重新匹配") }
+                            shape = com.itos.coui.shape.CouiShape(12.dp)) { Text("重新匹配") }
                     }
                 }
             } else {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(query, { if (it.length <= 100) query = it }, label = { Text("搜索 B 站视频 / 番剧") },
-                            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f))
+                        CtTextField(query, { if (it.length <= 100) query = it }, title = "搜索 B 站视频 / 番剧",
+                            singleLine = true, modifier = Modifier.weight(1f))
                         Button(onClick = { search() }, enabled = !loading && query.isNotBlank(),
-                            shape = RoundedCornerShape(12.dp)) { Text("搜索") }
+                            shape = com.itos.coui.shape.CouiShape(12.dp)) { Text("搜索") }
                     }
                 }
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -742,14 +740,14 @@ internal fun CtDanmakuSheet(
                                 catch (e: Exception) { error = e.message ?: "读取分 P 失败" }
                                 finally { loading = false }
                             }
-                        }, shape = RoundedCornerShape(14.dp)) {
+                        }, shape = com.itos.coui.shape.CouiShape(14.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(row.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(row.title, style = CtTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val info = if (row.kind == "bangumi") listOf(row.typeName.ifBlank { "番剧" },
                                     if (row.epSize > 0) "${row.epSize} 集" else "番剧").distinct()
                                 else listOf(row.uploader, ctTime(row.durationMs / 1000))
                                 Text(info.filter(String::isNotBlank).joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -759,7 +757,7 @@ internal fun CtDanmakuSheet(
                             IconButton(onClick = { selected = null; parts = emptyList() }) {
                                 Icon(painterResource(R.drawable.ic_back), "返回搜索结果")
                             }
-                            Text(selected?.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 2,
+                            Text(selected?.title.orEmpty(), style = CtTheme.typography.titleSmall, maxLines = 2,
                                 overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -767,15 +765,15 @@ internal fun CtDanmakuSheet(
                         CtSurfaceCard(onClick = {
                             val row = selected
                             if (row != null) onSave(CtDanmakuMatch(part.id, row.title, part.title, part.page, (offset * 1000).roundToInt().toLong()))
-                        }, shape = RoundedCornerShape(14.dp)) {
+                        }, shape = com.itos.coui.shape.CouiShape(14.dp)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("P${part.page} · ${part.title}", style = MaterialTheme.typography.titleSmall)
-                                    Text(ctTime(part.durationMs / 1000), style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("P${part.page} · ${part.title}", style = CtTheme.typography.titleSmall)
+                                    Text(ctTime(part.durationMs / 1000), style = CtTheme.typography.bodySmall,
+                                        color = CtTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    tint = CtTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
