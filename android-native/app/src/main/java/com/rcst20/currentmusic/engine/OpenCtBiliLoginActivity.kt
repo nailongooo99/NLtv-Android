@@ -181,18 +181,11 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
             Modifier.fillMaxSize().background(CtTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
-            CtPanel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_back), "关闭") }
-                    Text(
-                        "网页登录哔哩哔哩",
-                        style = CtTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
+            CtLargePageBar(
+                title = "网页登录哔哩哔哩",
+                defaultWindowInsetsPadding = false,
+                navigationIcon = { IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_back), "关闭") } },
+                actions = {
                     TextButton(onClick = { tryExtract(explicit = true) }, enabled = !verifying) {
                         Text(if (verifying) "验证中…" else "验证登录")
                     }
@@ -200,7 +193,7 @@ class OpenCtBiliLoginActivity : ComponentActivity() {
                         Icon(painterResource(R.drawable.ic_refresh), "刷新")
                     }
                 }
-            }
+            )
             if (progress in 1..99 || verifying) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }

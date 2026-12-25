@@ -14,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +66,9 @@ internal fun CtCatalogDetailPage(
     LaunchedEffect(enabledRows.map { it.source }.distinct()) {
         tv.testSources(state.sources.filter { source -> enabledRows.any { it.source == source.value("key") } }, force = false)
     }
-    val available = if (sourceSort == "latency") enabledRows.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else enabledRows
+    val measured = enabledRows.filter { state.sourceLatencyMs.containsKey(it.source) && !tv.quarantined(it.source) }
+    val available = if (sourceSort == "latency") measured.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else measured
+    val testingSources = enabledRows.any { state.sourceHealth[it.source] in listOf(null, "等待检测", "检测中") }
     val select: (CtVideo) -> Unit = { video ->
         showSources = false
         open(if (subject.subjectSite == "douban") ctWithSubject(video, subject) else video)
@@ -72,7 +76,6 @@ internal fun CtCatalogDetailPage(
     val listState = rememberLazyListState()
     val reduced = LocalReducedMotion.current
     val showFloatingCta by remember { derivedStateOf { listState.firstVisibleItemIndex >= 2 } }
-    val showStickyTitle by remember { derivedStateOf { listState.firstVisibleItemIndex >= 1 } }
     val sourcesStuck by remember { derivedStateOf { listState.firstVisibleItemIndex >= 3 } }
     val heroScrollPx by remember(listState) {
         derivedStateOf {
@@ -86,8 +89,7 @@ internal fun CtCatalogDetailPage(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 60.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = 12.dp),
+                    .padding(top = 12.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -133,14 +135,23 @@ internal fun CtCatalogDetailPage(
             Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                if (available.isEmpty() && loading) "正在匹配播放来源…" else "选择来源并播放",
+                if (available.isEmpty() && (loading || testingSources)) "正在检测播放来源…" else "选择来源并播放",
                 fontWeight = FontWeight.SemiBold
             )
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
+    val pageScrollBehavior = COUIScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(pageScrollBehavior.nestedScrollConnection)) {
+        CtLargePageBar(
+            title = subject.title,
+            scrollBehavior = pageScrollBehavior,
+            navigationIcon = { IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "返回") } },
+            actions = { IconButton(onClick = { onSearch(subject.title) }) {
+                Icon(painterResource(R.drawable.ic_search), "手动搜索")
+            } }
+        )
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
@@ -160,15 +171,15 @@ internal fun CtCatalogDetailPage(
                     VerticalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = 68.dp, bottom = 36.dp),
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 36.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item(key = "sources-title") {
                             Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 CtSectionHeader("播放来源") {
-                                    Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (loading) "正在匹配…" else if (testingSources) "正在测速…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                 }
-                                if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                if (loading || testingSources) LinearProgressIndicator(Modifier.fillMaxWidth())
                                 Text("选择来源后查看选集并播放。", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                 CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
                             }
@@ -181,9 +192,12 @@ internal fun CtCatalogDetailPage(
                         items(available, key = { it.key }) { video ->
                             Box(Modifier.padding(horizontal = CtDimens.Page)) { CtSourceResultRow(video, tv.latencyLabel(video.source)) { select(video) } }
                         }
-                        if (!loading && available.isEmpty()) item(key = "empty") {
+                        if (!loading && !testingSources && available.isEmpty()) item(key = "empty") {
                             Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                CtEmptyState(R.drawable.ic_search, "暂无匹配来源", "未找到这个版本的播放来源，可以重新匹配、调整源或手动搜索。", actionLabel = "重新匹配") { attempt++ }
+                                CtEmptyState(R.drawable.ic_search, "暂无匹配来源", "未找到这个版本的播放来源，可以重新匹配、调整源或手动搜索。", actionLabel = "重新匹配") {
+                                    tv.testSources(state.sources.filter { source -> enabledRows.any { it.source == source.value("key") } })
+                                    attempt++
+                                }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                                     OutlinedButton(onClick = onSources, shape = CircleShape) { Text("源管理") }
                                     OutlinedButton(onClick = { onSearch(subject.title) }, shape = CircleShape) { Text("手动搜索") }
@@ -211,23 +225,17 @@ internal fun CtCatalogDetailPage(
                         Box(Modifier.padding(horizontal = CtDimens.Page)) { CtDetailRatingSection(seed, tv) { subject = it } }
                     }
                     stickyHeader(key = "sources-title") {
-                        val topClearance by animateDpAsState(
-                            targetValue = if (sourcesStuck) 56.dp else 0.dp,
-                            animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced),
-                            label = "src-sticky-pad"
-                        )
                         Column(
                             Modifier
                                 .fillMaxWidth()
                                 .background(CtTheme.colorScheme.background.copy(alpha = if (sourcesStuck) 0.95f else 0f))
-                                .then(if (sourcesStuck) Modifier.statusBarsPadding() else Modifier)
-                                .padding(top = topClearance, start = CtDimens.Page, end = CtDimens.Page, bottom = if (sourcesStuck) 8.dp else 0.dp),
+                                .padding(top = 0.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = if (sourcesStuck) 8.dp else 0.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             CtSectionHeader("播放来源") {
-                                Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                                Text(if (loading) "正在匹配…" else if (testingSources) "正在测速…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (loading || testingSources) LinearProgressIndicator(Modifier.fillMaxWidth())
                             Text("选择来源后查看选集并播放", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                 CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
                             if (sourcesStuck) HorizontalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
@@ -241,9 +249,12 @@ internal fun CtCatalogDetailPage(
                     items(available, key = { it.key }) { video ->
                         Box(Modifier.padding(horizontal = CtDimens.Page)) { CtSourceResultRow(video, tv.latencyLabel(video.source)) { select(video) } }
                     }
-                    if (!loading && available.isEmpty()) item(key = "empty") {
+                    if (!loading && !testingSources && available.isEmpty()) item(key = "empty") {
                         Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CtEmptyState(R.drawable.ic_search, "暂无匹配来源", "未找到这个版本的播放来源，可以重新匹配、调整源或手动搜索。", actionLabel = "重新匹配") { attempt++ }
+                            CtEmptyState(R.drawable.ic_search, "暂无匹配来源", "未找到这个版本的播放来源，可以重新匹配、调整源或手动搜索。", actionLabel = "重新匹配") {
+                                    tv.testSources(state.sources.filter { source -> enabledRows.any { it.source == source.value("key") } })
+                                    attempt++
+                                }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                                 OutlinedButton(onClick = onSources, shape = CircleShape) { Text("源管理") }
                                 OutlinedButton(onClick = { onSearch(subject.title) }, shape = CircleShape) { Text("手动搜索") }
@@ -255,50 +266,6 @@ internal fun CtCatalogDetailPage(
                             CtSectionHeader("简介")
                             CtExpandableText(subject.summary, 5)
                         }
-                    }
-                }
-            }
-
-            val backInteraction = remember { MutableInteractionSource() }
-            val searchInteraction = remember { MutableInteractionSource() }
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_back), "返回")
-                }
-                AnimatedVisibility(
-                    visible = !wideSplit && showStickyTitle,
-                    enter = EngineMotion.overlayEnter(reduced),
-                    exit = EngineMotion.overlayExit(reduced),
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    CtControlSurface(shape = CircleShape) {
-                        Text(
-                            subject.title,
-                            style = CtTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                CtControlSurface(
-                    Modifier
-                        .size(48.dp)
-                        .engineFocusRing(CircleShape)
-                        
-                        .clip(CircleShape)
-                        
-                        .clickable(interactionSource = searchInteraction, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "手动搜索", onClick = { onSearch(subject.title) }),
-                    shape = CircleShape
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_search), "手动搜索", Modifier.size(19.dp))
                     }
                 }
             }
@@ -331,7 +298,7 @@ internal fun CtCatalogDetailPage(
             }
         }
     }
-    if (showSources && available.isNotEmpty()) CtSearchSourceSheet(CtSearchGroup(subject.key, available, timings), tv, select, { showSources = false }, tv::quarantined)
+    if (showSources) CtSearchSourceSheet(CtSearchGroup(subject.key, enabledRows, timings), tv, select, { showSources = false }, tv::quarantined)
 }
 
 @Composable

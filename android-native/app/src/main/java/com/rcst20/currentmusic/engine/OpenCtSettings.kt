@@ -80,7 +80,7 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
                 CtSettingsToggle("打开即全屏", "进入播放器后横屏观看", tv.setting("startFullscreen", false)) { tv.setSetting("startFullscreen", it) }
                 CtSettingsDivider()
                 if (!tv.privateSpace) {
-                    CtSettingsToggle("过滤成人内容", "默认强制开启；关闭需远程鉴权，应用退至后台后恢复过滤", tv.setting("filterAdult", true)) { enabled ->
+                    CtSettingsToggle("过滤成人内容", "", tv.setting("filterAdult", true)) { enabled ->
                         if (enabled) tv.setSetting("filterAdult", true) else filterAuth = true
                     }
                     CtSettingsDivider()

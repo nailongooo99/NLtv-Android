@@ -300,10 +300,11 @@ internal fun CtSearchSourceSheet(
 ) {
     val state by tv.state.collectAsStateWithLifecycle()
     var sourceSort by rememberSaveable { mutableStateOf("default") }
-    val available = group.sources.filter { tv.playbackSource(it.source) && tv.visibleVideo(it) }
-    LaunchedEffect(available.map { it.source }) {
-        tv.testSources(state.sources.filter { source -> available.any { it.source == source.value("key") } }, force = false)
+    val candidates = group.sources.filter { tv.playbackSource(it.source) && tv.visibleVideo(it) }
+    LaunchedEffect(candidates.map { it.source }) {
+        tv.testSources(state.sources.filter { source -> candidates.any { it.source == source.value("key") } }, force = false)
     }
+    val available = candidates.filter { state.sourceLatencyMs.containsKey(it.source) && !quarantined(it.source) }
     val ordered = if (sourceSort == "latency") available.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else available
     CtModalSheet(onDismissRequest = onDismiss) {
         LazyColumn(
@@ -317,6 +318,11 @@ internal fun CtSearchSourceSheet(
                     Text("选择播放来源 · ${available.size} 个来源", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                     CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
                 }
+            }
+            if (ordered.isEmpty()) item {
+                CtMessage(if (candidates.any { state.sourceHealth[it.source] in listOf(null, "等待检测", "检测中") })
+                    "正在检测可用来源…" else "暂无连接成功且取得延迟的播放来源",
+                    retry = { tv.testSources(state.sources.filter { source -> candidates.any { it.source == source.value("key") } }) })
             }
             items(ordered.map(group::withDoubanSubject), key = { it.key }) { video ->
                 val latency = state.sourceLatencyMs[video.source]

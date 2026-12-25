@@ -3,6 +3,8 @@ package com.rcst20.currentmusic.engine
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
@@ -13,7 +15,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
-import io.github.suqi8.coui.kmp.basic.FloatingAccessoryNavigationBar
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarAccessory
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -140,14 +145,17 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                 val keyboard = WindowInsets.ime.getBottom(density) > 0
                 val showNavigation = route.isBlank() && !keyboard
                 BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val scrollBehavior = key(route, tab, tv.privateSpace) { COUIScrollBehavior() }
+                    val bottomSpace = if (showNavigation) 88.dp else 0.dp
                     Scaffold(
-                        modifier = Modifier.fillMaxSize().imePadding(),
+                        modifier = Modifier.fillMaxSize().imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
                         topBar = {
-                            TopAppBar(
-                                title = { Text(when (route) {
+                            CtLargePageBar(
+                                scrollBehavior = scrollBehavior,
+                                title = when (route) {
                                     "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "点播"
                                     "history" -> "观看历史"; "settings" -> "设置"; else -> if (tv.privateSpace) "NL隐私空间" else "NLtv"
-                                }) },
+                                },
                                 navigationIcon = { if (route.isNotBlank() || tv.privateSpace) IconButton(onClick = { if (route.isNotBlank()) back() else onExitPrivacy() }) {
                                     Icon(painterResource(R.drawable.ic_back), "返回")
                                 } },
@@ -160,14 +168,11 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                                     }
                                 }
                             )
-                        },
-                        bottomBar = {
-                            if (showNavigation) CtBottomNavigation(tab, dark, tv.privateSpace, onPrivacy) { tab = it }
                         }
                     ) { padding ->
                         Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                             Box(Modifier.weight(1f).fillMaxHeight()) {
-                                CompositionLocalProvider(LocalShellPadding provides PaddingValues(0.dp)) {
+                                CompositionLocalProvider(LocalShellPadding provides PaddingValues(bottom = bottomSpace)) {
                                     when (route) {
                                         "search" -> CtSearchPage(tv, open, sources = { route = "sources" }, subject = searchSubject, clearSubject = clearSearchSubject)
                                         "sources" -> CtSourcesPage(tv)
@@ -189,6 +194,10 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                                 }
                             }
                         }
+                    }
+                    // Draw over the page, not in a Scaffold bottom-bar background band.
+                    if (showNavigation) Box(Modifier.align(Alignment.BottomCenter)) {
+                        CtBottomNavigation(tab, dark, tv.privateSpace, onPrivacy) { tab = it }
                     }
                 }
             }
@@ -650,55 +659,100 @@ internal fun ctTime(seconds: Long): String {
 }
 
 
-/** Material 3 navigation adapts from bottom bar to rail on expanded windows. */
+/** A held, leftward drag is the only way to expose the private entry. */
 @Composable
 private fun CtBottomNavigation(tab: CtTab, dark: Boolean, privateSpace: Boolean,
     onPrivacy: () -> Unit, onSelected: (CtTab) -> Unit) {
-    var revealed by remember { mutableStateOf(false) }
+    var revealed by remember(privateSpace) { mutableStateOf(false) }
+    var suppressGestureSelection by remember(privateSpace) { mutableStateOf(false) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                revealed = false
+                suppressGestureSelection = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val controller = remember(dark) { ThemeController(colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light) }
-    // Observe in Initial pass; ordinary taps and normal COUI slide-selection remain untouched.
-    // Only a held leftward gesture consumes events and unfolds the library's end accessory.
-    val revealGesture = if (privateSpace) Modifier else Modifier.pointerInput(Unit) {
-        val threshold = 48.dp.toPx()
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val start = down.position
-            val started = down.uptimeMillis
-            var eligible = true
-            var revealedThisGesture = false
-            do {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                val dx = change.position.x - start.x
-                val dy = change.position.y - start.y
-                val held = change.uptimeMillis - started >= viewConfiguration.longPressTimeoutMillis
-                if (!held && (kotlin.math.abs(dx) > viewConfiguration.touchSlop || kotlin.math.abs(dy) > viewConfiguration.touchSlop))
-                    eligible = false
-                if (kotlin.math.abs(dy) > threshold) eligible = false
-                if (eligible && held && dx < -viewConfiguration.touchSlop) {
-                    change.consume()
-                    if (dx <= -threshold && !revealedThisGesture) {
-                        revealed = true
-                        revealedThisGesture = true
+    val reduced = LocalReducedMotion.current
+    COUITheme(controller = controller) {
+        BoxWithConstraints(Modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(FloatingNavigationBarDefaults.bottomInsets())
+            .height(88.dp)) {
+            val full = minOf(280.dp, (maxWidth - 32.dp).coerceAtLeast(0.dp))
+            val compact = minOf(full * 0.84f, (maxWidth - 100.dp).coerceAtLeast(0.dp))
+            val width by animateDpAsState(if (revealed) compact else full,
+                animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), label = "nav-width")
+            val left by animateDpAsState(if (revealed) 16.dp else (maxWidth - full) / 2,
+                animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), label = "nav-left")
+            val gesture = if (privateSpace) Modifier else Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val threshold = 48.dp.toPx()
+                    val slop = viewConfiguration.touchSlop
+                    suppressGestureSelection = false
+                    var eligible = !revealed && down.position.y in 16.dp.toPx()..72.dp.toPx()
+                    var triggered = false
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        val dx = change.position.x - down.position.x
+                        val dy = change.position.y - down.position.y
+                        val held = change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
+                        if (event.changes.any { it.id != down.id && it.pressed } ||
+                            (!held && (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop)) ||
+                            kotlin.math.abs(dy) > threshold || dx > slop) eligible = false
+                        if (eligible && held && change.pressed && dx < -slop) {
+                            suppressGestureSelection = true
+                            change.consume()
+                            if (dx <= -threshold && -dx > kotlin.math.abs(dy) && !triggered) {
+                                triggered = true
+                                revealed = true
+                            }
+                        }
+                        if (triggered) change.consume()
+                    } while (change.pressed)
+                }
+            }
+            // Limit the gesture target to the capsule itself (not the empty side areas).
+            Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(x = left).width(width).height(88.dp), contentAlignment = Alignment.Center) {
+                FloatingNavigationBar(
+                    modifier = gesture,
+                    defaultWindowInsetsPadding = false,
+                    horizontalOutSidePadding = 0.dp,
+                    expansionVisible = false,
+                    materialEffect = false,
+                    color = CtTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    CtTab.entries.forEach { destination ->
+                        FloatingNavigationBarItem(selected = tab == destination,
+                            onClick = {
+                                if (!suppressGestureSelection) {
+                                    revealed = false
+                                    onSelected(destination)
+                                }
+                            },
+                            icon = ImageVector.vectorResource(destination.icon), label = destination.label)
                     }
                 }
-                if (revealedThisGesture) change.consume()
-            } while (change.pressed)
-        }
-    }
-    COUITheme(controller = controller) {
-        FloatingAccessoryNavigationBar(
-            modifier = revealGesture,
-            endAccessoryVisible = revealed && !privateSpace,
-            endAccessory = if (privateSpace) null else ({
-                FloatingNavigationBarAccessory(onClick = { revealed = false; onPrivacy() },
-                    icon = ImageVector.vectorResource(R.drawable.ic_privacy_lock), contentDescription = "NL隐私空间")
-            })
-        ) {
-            CtTab.entries.forEach { destination ->
-                FloatingNavigationBarItem(selected = tab == destination,
-                    onClick = { revealed = false; onSelected(destination) },
-                    icon = ImageVector.vectorResource(destination.icon), label = destination.label)
+            }
+            // Absolute right edge, also on tablets and RTL systems. No hidden clickable slot.
+            AnimatedVisibility(visible = revealed && !privateSpace,
+                modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight).absolutePadding(right = 16.dp),
+                enter = EngineMotion.overlayEnter(reduced) + slideInHorizontally(
+                    animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), initialOffsetX = { it }),
+                exit = EngineMotion.overlayExit(reduced) + slideOutHorizontally(
+                    animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), targetOffsetX = { it })) {
+                FloatingNavigationBarAccessory(
+                    onClick = { if (revealed && !privateSpace) { revealed = false; onPrivacy() } },
+                    icon = ImageVector.vectorResource(R.drawable.ic_privacy_lock),
+                    contentDescription = "NL隐私空间",
+                    enabled = revealed && !privateSpace,
+                    materialEffect = false, color = CtTheme.colorScheme.surfaceContainerHigh)
             }
         }
     }
@@ -736,18 +790,11 @@ private fun CtPrivacyHomePage(tv: OpenCtViewModel, open: (CtVideo) -> Unit,
         catch (e: Exception) { error = e.message ?: "暂时无法获取影片" }
         finally { loading = false }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp),
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = shellContentPadding(extraTop = 16.dp, extraBottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("NL隐私空间", style = CtTheme.typography.headlineMedium)
-                CtSurfaceCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("本机独立空间", style = CtTheme.typography.titleMedium)
-                        Text("收藏、观看记录、播放源与搜索历史均独立保存。", color = CtTheme.colorScheme.onSurfaceVariant)
-                        Text("已启用 ${state.sources.count(tv::enabled)} 个来源")
-                    }
-                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     CtQuickShortcutPill(R.drawable.ic_play, "影视点播", vod)
                     CtQuickShortcutPill(R.drawable.ic_explore, "发现", discover)

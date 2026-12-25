@@ -58,26 +58,40 @@ internal object CtPrivacyAuthorization {
         .readTimeout(8, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build()
 
-    /** Scoped Android ID is stable for same device, user and app signing key on Android 13+. */
-    fun id(context: Context): String = identifier(
-        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
-    )
-
-    fun identifier(androidId: String): String {
-        require(androidId.isNotBlank()) { "设备未提供可用的系统标识" }
-        return MessageDigest.getInstance("SHA-256")
-            .digest("NLtv/privacy/v1:$androidId".toByteArray(Charsets.UTF_8))
-            .take(8).joinToString("") { "%02x".format(it.toInt() and 255) }
+    /**
+     * Generate once per installation using millisecond time and a fresh cryptographic key.
+     * Persist before returning so retries, process restarts and both grants use the same ID.
+     * The no-backup directory prevents normal Android backup from cloning it to another device.
+     */
+    @Synchronized
+    fun id(context: Context): String {
+        val file = android.util.AtomicFile(java.io.File(context.noBackupFilesDir, "nltv_privacy_id_v2"))
+        try {
+            val saved = file.readFully().toString(Charsets.UTF_8)
+            check(CtPrivacyIdentifier.valid(saved)) { "设备授权标识损坏" }
+            return saved
+        } catch (_: java.io.FileNotFoundException) {
+            // First use only; AtomicFile also recovers a prior interrupted write.
+        }
+        val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+        val generated = CtPrivacyIdentifier.generate(androidId, System.currentTimeMillis())
+        val stream = file.startWrite()
+        try {
+            stream.write(generated.toByteArray(Charsets.UTF_8))
+            file.finishWrite(stream)
+        } catch (e: Exception) {
+            file.failWrite(stream)
+            throw e
+        }
+        check(file.readFully().toString(Charsets.UTF_8) == generated) { "无法保存设备授权标识" }
+        return generated
     }
 
-    fun matches(raw: String, id: String): Boolean =
-        id.matches(Regex("[0-9a-f]{16}")) &&
-            raw.removePrefix("\uFEFF").lineSequence().map(String::trim)
-                .any { it.matches(Regex("[0-9a-fA-F]{16}")) && it.equals(id, ignoreCase = true) }
+    fun matches(raw: String, id: String): Boolean = CtPrivacyIdentifier.matches(raw, id)
 
     /** Fail closed on network errors, non-200, oversized responses or missing IDs. */
     suspend fun allowed(id: String): Boolean = suspendCancellableCoroutine { next ->
-        if (!id.matches(Regex("[0-9a-f]{16}"))) {
+        if (!CtPrivacyIdentifier.valid(id)) {
             next.resume(false); return@suspendCancellableCoroutine
         }
         val request = Request.Builder().url(URL).header("Accept", "text/plain, text/markdown")
@@ -182,6 +196,9 @@ internal fun CtPrivacyAccessDialog(filterOnly: Boolean = false, changeLock: Bool
     val scope = rememberCoroutineScope()
     val lock = remember(context) { CtPrivacyLock(context) }
     val id = remember(context) { runCatching { CtPrivacyAuthorization.id(context) }.getOrDefault("") }
+    val deniedMessage = if (filterOnly)
+        "当前设备未获该按钮控制权限，如需访问，可将下方随机标识符代码发送给奶龙进行授权。"
+    else "当前设备未获访问权限，如需访问，可将下方随机标识符代码发送给奶龙进行授权。"
     var stage by remember { mutableStateOf(if (changeLock) "choose" else "checking") }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -210,7 +227,7 @@ internal fun CtPrivacyAccessDialog(filterOnly: Boolean = false, changeLock: Bool
         try {
             if (id.isBlank()) throw IOException("无法读取设备标识")
             if (!CtPrivacyAuthorization.allowed(id)) {
-                stage = "denied"; error = "如需访问，请将此标识符发给软件开发者进行授权。"
+                stage = "denied"; error = deniedMessage
             } else if (filterOnly) onGranted()
             else {
                 stage = when (lock.mode) { "pin" -> "pin"; "biometric" -> "biometric"; "" -> "choose"; else -> "invalid" }
@@ -228,8 +245,8 @@ internal fun CtPrivacyAccessDialog(filterOnly: Boolean = false, changeLock: Bool
                     "denied" -> {
                         Text(error)
                         if (id.isNotBlank()) {
-                            Text(id, style = CtTheme.typography.titleLarge)
-                            if (!error.contains("软件开发者")) Text("如需访问，请将此标识符发给软件开发者进行授权。")
+                            if (error != deniedMessage) Text(deniedMessage)
+                            Text(id, style = CtTheme.typography.bodyLarge)
                             OutlinedButton(onClick = {
                                 context.getSystemService(ClipboardManager::class.java)
                                     ?.setPrimaryClip(ClipData.newPlainText("NLtv 授权标识", id))

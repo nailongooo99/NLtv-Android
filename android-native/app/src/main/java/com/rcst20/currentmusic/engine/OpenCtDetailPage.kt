@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +82,6 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
     val listState = rememberLazyListState()
     val reduced = LocalReducedMotion.current
     val showFloatingCta by remember { derivedStateOf { listState.firstVisibleItemIndex >= 2 } }
-    val showStickyTitle by remember { derivedStateOf { listState.firstVisibleItemIndex >= 1 } }
     val episodesStuck by remember { derivedStateOf { listState.firstVisibleItemIndex >= 3 } }
     val heroScrollPx by remember(listState) {
         derivedStateOf {
@@ -94,8 +95,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 60.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = 12.dp),
+                    .padding(top = 12.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -222,8 +222,14 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
+    val pageScrollBehavior = COUIScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(pageScrollBehavior.nestedScrollConnection)) {
+        CtLargePageBar(
+            title = film.title,
+            scrollBehavior = pageScrollBehavior,
+            navigationIcon = { IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "返回") } }
+        )
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
@@ -245,7 +251,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     VerticalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = 68.dp, bottom = 36.dp),
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 36.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
                         if (film.source == CT_BILI_SOURCE) item(key = "bili-official") {
@@ -397,17 +403,11 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     }
                     if (count > 0) {
                         stickyHeader(key = "episodes-sticky") {
-                            val topClearance by animateDpAsState(
-                                targetValue = if (episodesStuck) 56.dp else 0.dp,
-                                animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced),
-                                label = "ep-sticky-pad"
-                            )
                             Column(
                                 Modifier
                                     .fillMaxWidth()
                                     .background(CtTheme.colorScheme.background.copy(alpha = if (episodesStuck) 0.95f else 0f))
-                                    .then(if (episodesStuck) Modifier.statusBarsPadding() else Modifier)
-                                    .padding(top = topClearance, start = CtDimens.Page, end = CtDimens.Page, bottom = if (episodesStuck) 8.dp else 0.dp),
+                                    .padding(top = 0.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = if (episodesStuck) 8.dp else 0.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 CtSectionHeader("选集") {
@@ -458,36 +458,6 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 }
             }
 
-            // Floating translucent back pill + sticky title capsule over full-bleed hero.
-            val backInteraction = remember { MutableInteractionSource() }
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_back), "返回")
-                }
-                AnimatedVisibility(
-                    visible = !wideSplit && showStickyTitle,
-                    enter = EngineMotion.overlayEnter(reduced),
-                    exit = EngineMotion.overlayExit(reduced),
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    CtControlSurface(shape = CircleShape) {
-                        Text(
-                            film.title,
-                            style = CtTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                        )
-                    }
-                }
-            }
-
-            // Quick-play action surface appears only after scrolling past the hero CTA in portrait.
             AnimatedVisibility(
                 visible = !wideSplit && showFloatingCta && count > 0,
                 enter = EngineMotion.floatingBarEnter(reduced),

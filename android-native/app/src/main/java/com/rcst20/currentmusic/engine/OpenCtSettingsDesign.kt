@@ -46,7 +46,7 @@ internal fun CtSettingsToggle(title: String, description: String, checked: Boole
     ListItem(
         modifier = Modifier
             .toggleable(value = checked, interactionSource = interaction, indication = androidx.compose.material3.ripple(), enabled = enabled, role = Role.Switch, onValueChange = change),
-        headlineContent = { Text(title) }, supportingContent = { Text(description) },
+        headlineContent = { Text(title) }, supportingContent = if (description.isNotBlank()) ({ Text(description) }) else null,
         trailingContent = { Switch(checked, onCheckedChange = null, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = CtTheme.colorScheme.surfaceContainerLow)
     )

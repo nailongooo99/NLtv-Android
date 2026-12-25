@@ -4,15 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CtPrivacyAuthorizationTest {
-    @Test fun identifierIsStableScopedAndSixteenHexCharacters() {
-        val id = CtPrivacyAuthorization.identifier("a123b456c789d012")
-        assertTrue(id.matches(Regex("[0-9a-f]{16}")))
-        assertEquals(id, CtPrivacyAuthorization.identifier("a123b456c789d012"))
-        assertNotEquals(id, CtPrivacyAuthorization.identifier("a123b456c789d013"))
+    @Test fun identifierUsesThirtyHexCharactersAndFreshRandomness() {
+        val timestamp = 1_735_689_600_000L
+        val ids = (1..10_000).map { CtPrivacyIdentifier.generate("a123b456c789d012", timestamp) }
+        assertTrue(ids.all { it.matches(Regex("[0-9a-f]{30}")) })
+        assertEquals(ids.size, ids.toSet().size)
     }
 
     @Test fun authorizationRequiresWholeLineNotSubstring() {
-        val id = CtPrivacyAuthorization.identifier("sample")
+        val id = CtPrivacyIdentifier.generate("sample", 1_735_689_600_000L)
         assertTrue(CtPrivacyAuthorization.matches("\uFEFF$id\r\n0123456789abcdef\n", id))
         assertTrue(CtPrivacyAuthorization.matches("  ${id.uppercase()}  \n", id))
         assertFalse(CtPrivacyAuthorization.matches("prefix$id\n", id))
@@ -20,6 +20,7 @@ class CtPrivacyAuthorizationTest {
         assertFalse(CtPrivacyAuthorization.matches("https://example.org/$id", id))
         assertFalse(CtPrivacyAuthorization.matches("", id))
         assertFalse(CtPrivacyAuthorization.matches(id, ""))
+        assertFalse(CtPrivacyAuthorization.matches("0123456789abcdef", "0123456789abcdef"))
     }
 
     @Test fun grantsAreForegroundOnlyAndResetTogether() {

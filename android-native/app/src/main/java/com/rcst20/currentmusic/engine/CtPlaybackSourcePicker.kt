@@ -29,9 +29,9 @@ internal fun CtPlaybackSourcePicker(
         query = ""; expanded = true
     }
     if (expanded) {
-        val enabled = rows.filter(tv::effectiveSource)
+        val enabled = rows
         LaunchedEffect(enabled.map { it.value("key") }) { tv.testSources(enabled, force = false) }
-        val filtered = rows.filter {
+        val filtered = enabled.filter { state.sourceLatencyMs.containsKey(it.value("key")) && !tv.quarantined(it.value("key")) }.filter {
             query.isBlank() || it.value("name").contains(query, true) ||
                 it.value("url").contains(query, true) || it.value("aliases").contains(query, true)
         }
@@ -48,7 +48,7 @@ internal fun CtPlaybackSourcePicker(
                     CtFilterPill("延迟优先", sort == "latency") { sort = "latency" }
                     TextButton(onClick = { tv.testSources(enabled) }) { Text("重新测速") }
                 }
-                Text("延迟为实际接口请求耗时；代理接口显示代理链路耗时，未测或失败排在末尾。",
+                Text("仅展示连接成功且取得实际延迟的来源；代理接口显示代理链路耗时。",
                     style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 430.dp),
                     contentPadding = PaddingValues(bottom = 20.dp),
@@ -60,25 +60,26 @@ internal fun CtPlaybackSourcePicker(
                     }
                     items(ordered, key = { it.value("key") }) { source ->
                         val key = source.value("key")
-                        val enabledNow = tv.effectiveSource(source)
-                        if (enabledNow) CtRadioOptionRow(
-                            "${ctSourceLabel(source.value("name"))} · ${state.sourceHealth[key] ?: "尚未检测"}",
+                        if (tv.effectiveSource(source)) CtRadioOptionRow(
+                            "${ctSourceLabel(source.value("name"))} · ${state.sourceHealth[key]}",
                             selected = value == key, onClick = { onSelect(key); expanded = false })
                         else if (allowEnable) CtSurfaceCard {
                             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(ctSourceLabel(source.value("name")), style = CtTheme.typography.bodyLarge)
-                                    Text("未启用", color = CtTheme.colorScheme.onSurfaceVariant, style = CtTheme.typography.bodySmall)
+                                    Text("未启用 · ${state.sourceHealth[key]}", style = CtTheme.typography.bodySmall)
                                 }
                                 TextButton(onClick = {
                                     tv.setSourceEnabled(key, true)
-                                    tv.testSources(listOf(source), force = false)
                                     onSelect(key); expanded = false
                                 }) { Text("启用并选择") }
                             }
                         }
                     }
-                    if (ordered.isEmpty()) item { CtMessage("没有匹配的来源") }
+                    if (ordered.isEmpty()) item {
+                        val testing = enabled.any { state.sourceHealth[it.value("key")] in listOf(null, "等待检测", "检测中") }
+                        CtMessage(if (testing) "正在检测可用来源…" else "没有连接成功且取得延迟的匹配来源")
+                    }
                 }
             }
         }
