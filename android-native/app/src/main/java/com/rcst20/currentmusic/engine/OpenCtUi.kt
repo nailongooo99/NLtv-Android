@@ -8,7 +8,17 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.suqi8.coui.kmp.basic.FloatingAccessoryNavigationBar
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarAccessory
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -60,7 +70,8 @@ private enum class CtTab(val label: String, val icon: Int) {
 
 
 @Composable
-internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
+internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
+    onPrivacy: () -> Unit = {}, onExitPrivacy: () -> Unit = {}) {
     val state by tv.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val dark = appearance.theme == ThemeChoice.DARK ||
@@ -80,13 +91,18 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
     }
     val clearSearchSubject: () -> Unit = { searchSubjectRaw = ""; tv.clearSourceSwitch() }
     var details by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val selected = details.lastOrNull()
+    val rawSelected = details.lastOrNull()
+    val selected = rawSelected?.takeIf { raw -> runCatching { tv.visibleVideo(CtVideo.parse(JSONObject(raw))) }.getOrDefault(false) }
+    LaunchedEffect(rawSelected, state.revision) {
+        if (rawSelected != null && selected == null) details = emptyList()
+    }
     val saved = rememberSaveableStateHolder()
     val search: (String) -> Unit = { word ->
         clearSearchSubject(); route = "search"; details = emptyList()
         if (word.isNotBlank()) tv.search(word)
     }
-    val open: (CtVideo) -> Unit = { video ->
+    val open: (CtVideo) -> Unit = letOpen@ { video ->
+        if (!tv.visibleVideo(video)) { tv.message("该内容不属于当前空间或已被过滤"); return@letOpen }
         val film = tv.restoreSubject(video, searchSubject.takeIf { route == "search" })
         tv.rememberSubject(film)
         val raw = film.toJson().toString()
@@ -105,7 +121,9 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
             tv.search(tv.switchQuery); tv.switchQuery = ""
         }
     }
-    BackHandler(selected != null || route.isNotBlank(), back)
+    BackHandler(selected != null || route.isNotBlank() || tv.privateSpace) {
+        if (selected != null || route.isNotBlank()) back() else onExitPrivacy()
+    }
     val reduced = rememberReducedMotion()
     CtTheme(colorScheme = nltvColors(dark, context)) {
         Surface(Modifier.fillMaxSize()) {
@@ -122,16 +140,15 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                 val keyboard = WindowInsets.ime.getBottom(density) > 0
                 val showNavigation = route.isBlank() && !keyboard
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val wide = maxWidth >= 840.dp
                     Scaffold(
                         modifier = Modifier.fillMaxSize().imePadding(),
                         topBar = {
                             TopAppBar(
                                 title = { Text(when (route) {
                                     "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "点播"
-                                    "history" -> "观看历史"; "settings" -> "设置"; else -> "NLtv"
+                                    "history" -> "观看历史"; "settings" -> "设置"; else -> if (tv.privateSpace) "NL隐私空间" else "NLtv"
                                 }) },
-                                navigationIcon = { if (route.isNotBlank()) IconButton(onClick = back) {
+                                navigationIcon = { if (route.isNotBlank() || tv.privateSpace) IconButton(onClick = { if (route.isNotBlank()) back() else onExitPrivacy() }) {
                                     Icon(painterResource(R.drawable.ic_back), "返回")
                                 } },
                                 actions = {
@@ -145,11 +162,10 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                             )
                         },
                         bottomBar = {
-                            if (showNavigation && !wide) CtBottomNavigation(tab) { tab = it }
+                            if (showNavigation) CtBottomNavigation(tab, dark, tv.privateSpace, onPrivacy) { tab = it }
                         }
                     ) { padding ->
                         Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                            if (showNavigation && wide) CtWideNavigation(tab) { tab = it }
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 CompositionLocalProvider(LocalShellPadding provides PaddingValues(0.dp)) {
                                     when (route) {
@@ -161,8 +177,10 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance) {
                                         "settings" -> CtSettingsPage(tv, appearance, sources = { route = "sources" }, history = { route = "history" })
                                         else -> saved.SaveableStateProvider(tab.name) {
                                             when (tab) {
-                                                CtTab.HOME -> CtHomePage(tv, open, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
-                                                CtTab.DISCOVER -> CtDiscoverPage(tv, open)
+                                                CtTab.HOME -> if (tv.privateSpace) CtPrivacyHomePage(tv, open, vod = { route = "vod" },
+                                                    sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
+                                                else CtHomePage(tv, open, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
+                                                CtTab.DISCOVER -> CtDiscoverPage(tv, open, onSources = { route = "sources" })
                                                 CtTab.FAVORITES -> CtFavoritesPage(tv, open)
                                                 CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
                                             }
@@ -311,7 +329,7 @@ private fun CtHomePage(
 ) {
     val state by tv.state.collectAsStateWithLifecycle()
     val store = tv.store
-    val recent = remember(state.revision) { store?.map("watch").orEmpty().take(10) }
+    val recent = remember(state.revision) { store?.map("watch").orEmpty().filter { tv.visibleVideo(CtVideo.parse(it)) }.take(10) }
     val entries = listOf(
         Triple(R.drawable.ic_play, "影视点播", vod),
         Triple(R.drawable.ic_explore, "发现榜单", discover),
@@ -483,7 +501,7 @@ internal fun CtPoster(video: CtVideo, click: () -> Unit, qualities: Boolean = fa
 @Composable
 private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
     val state by tv.state.collectAsStateWithLifecycle()
-    val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().map(CtVideo::parse) }
+    val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().map(CtVideo::parse).filter(tv::visibleVideo) }
     var managing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<CtVideo?>(null) }
     val shell = LocalShellPadding.current
@@ -559,7 +577,7 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
 @Composable
 private fun CtHistoryPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
     val state by tv.state.collectAsStateWithLifecycle()
-    val rows = remember(state.revision) { tv.store?.map("watch").orEmpty() }
+    val rows = remember(state.revision) { tv.store?.map("watch").orEmpty().filter { tv.visibleVideo(CtVideo.parse(it)) } }
     var clear by remember { mutableStateOf(false) }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -589,8 +607,8 @@ private fun CtHistoryPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
 @Composable
 private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, vod: () -> Unit, live: () -> Unit, sources: () -> Unit, settings: () -> Unit) {
     val state by tv.state.collectAsStateWithLifecycle()
-    val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().size }
-    val watched = remember(state.revision) { tv.store?.map("watch").orEmpty().size }
+    val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().count { tv.visibleVideo(CtVideo.parse(it)) } }
+    val watched = remember(state.revision) { tv.store?.map("watch").orEmpty().count { tv.visibleVideo(CtVideo.parse(it)) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Text("我的", style = CtTheme.typography.headlineMedium)
@@ -605,8 +623,10 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, vod: () -> Unit
                 CtSettingsDivider()
                 CtSettingsRow("影视点播", "按来源浏览和搜索影片", R.drawable.ic_play, onClick = vod)
                 CtSettingsDivider()
-                CtSettingsRow("电视直播", "管理预设及自定义直播源", R.drawable.ic_tv, onClick = live)
-                CtSettingsDivider()
+                if (!tv.privateSpace) {
+                    CtSettingsRow("电视直播", "管理预设及自定义直播源", R.drawable.ic_tv, onClick = live)
+                    CtSettingsDivider()
+                }
                 CtSettingsRow("点播源管理", "启用来源、测速与恢复隔离源", R.drawable.ic_chart, onClick = sources)
                 CtSettingsDivider()
                 CtSettingsRow("设置与数据管理", "外观、播放、备份与记录清理", R.drawable.ic_settings, onClick = settings)
@@ -632,13 +652,54 @@ internal fun ctTime(seconds: Long): String {
 
 /** Material 3 navigation adapts from bottom bar to rail on expanded windows. */
 @Composable
-private fun CtBottomNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
-    androidx.compose.material3.NavigationBar {
-        CtTab.entries.forEach { destination ->
-            NavigationBarItem(selected = tab == destination,
-                onClick = { onSelected(destination) },
-                icon = { Icon(painterResource(destination.icon), null) },
-                label = { Text(destination.label) })
+private fun CtBottomNavigation(tab: CtTab, dark: Boolean, privateSpace: Boolean,
+    onPrivacy: () -> Unit, onSelected: (CtTab) -> Unit) {
+    var revealed by remember { mutableStateOf(false) }
+    val controller = remember(dark) { ThemeController(colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light) }
+    // Observe in Initial pass; ordinary taps and normal COUI slide-selection remain untouched.
+    // Only a held leftward gesture consumes events and unfolds the library's end accessory.
+    val revealGesture = if (privateSpace) Modifier else Modifier.pointerInput(Unit) {
+        val threshold = 48.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val start = down.position
+            val started = down.uptimeMillis
+            var eligible = true
+            var revealedThisGesture = false
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                val dx = change.position.x - start.x
+                val dy = change.position.y - start.y
+                val held = change.uptimeMillis - started >= viewConfiguration.longPressTimeoutMillis
+                if (!held && (kotlin.math.abs(dx) > viewConfiguration.touchSlop || kotlin.math.abs(dy) > viewConfiguration.touchSlop))
+                    eligible = false
+                if (kotlin.math.abs(dy) > threshold) eligible = false
+                if (eligible && held && dx < -viewConfiguration.touchSlop) {
+                    change.consume()
+                    if (dx <= -threshold && !revealedThisGesture) {
+                        revealed = true
+                        revealedThisGesture = true
+                    }
+                }
+                if (revealedThisGesture) change.consume()
+            } while (change.pressed)
+        }
+    }
+    COUITheme(controller = controller) {
+        FloatingAccessoryNavigationBar(
+            modifier = revealGesture,
+            endAccessoryVisible = revealed && !privateSpace,
+            endAccessory = if (privateSpace) null else ({
+                FloatingNavigationBarAccessory(onClick = { revealed = false; onPrivacy() },
+                    icon = ImageVector.vectorResource(R.drawable.ic_privacy_lock), contentDescription = "NL隐私空间")
+            })
+        ) {
+            CtTab.entries.forEach { destination ->
+                FloatingNavigationBarItem(selected = tab == destination,
+                    onClick = { revealed = false; onSelected(destination) },
+                    icon = ImageVector.vectorResource(destination.icon), label = destination.label)
+            }
         }
     }
 }
@@ -651,6 +712,77 @@ private fun CtWideNavigation(tab: CtTab, onSelected: (CtTab) -> Unit) {
                 onClick = { onSelected(destination) },
                 icon = { Icon(painterResource(destination.icon), null) },
                 label = { Text(destination.label) })
+        }
+    }
+}
+
+/** Private home mirrors the existing shortcut / continue-watching / poster-row structure. */
+@Composable
+private fun CtPrivacyHomePage(tv: OpenCtViewModel, open: (CtVideo) -> Unit,
+    vod: () -> Unit, sources: () -> Unit, history: () -> Unit, discover: () -> Unit) {
+    val state by tv.state.collectAsStateWithLifecycle()
+    val recent = remember(state.revision) { tv.store?.map("watch").orEmpty().filter { tv.visibleVideo(CtVideo.parse(it)) }.take(10) }
+    val source = state.sources.firstOrNull { it.optBoolean("localVod") && tv.effectiveSource(it) }
+    var posters by remember(source?.value("key")) { mutableStateOf(emptyList<CtVideo>()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(source?.value("key"), source?.value("url"), retry) {
+        posters = emptyList(); error = null
+        if (source == null) return@LaunchedEffect
+        loading = true
+        try { posters = tv.vod.browse(source, 1, filterAdult = false).videos.take(12) }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { error = e.message ?: "暂时无法获取影片" }
+        finally { loading = false }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        item {
+            Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("NL隐私空间", style = CtTheme.typography.headlineMedium)
+                CtSurfaceCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("本机独立空间", style = CtTheme.typography.titleMedium)
+                        Text("收藏、观看记录、播放源与搜索历史均独立保存。", color = CtTheme.colorScheme.onSurfaceVariant)
+                        Text("已启用 ${state.sources.count(tv::enabled)} 个来源")
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    CtQuickShortcutPill(R.drawable.ic_play, "影视点播", vod)
+                    CtQuickShortcutPill(R.drawable.ic_explore, "发现", discover)
+                    CtQuickShortcutPill(R.drawable.ic_chart, "点播源", sources)
+                    CtQuickShortcutPill(R.drawable.ic_clock, "历史", history)
+                }
+            }
+        }
+        if (recent.isNotEmpty()) item {
+            CtSectionHeader("继续观看", Modifier.padding(horizontal = CtDimens.Page)) {
+                TextButton(onClick = history) { Text("查看全部") }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
+                contentPadding = PaddingValues(horizontal = CtDimens.Page)) {
+                items(recent, key = { CtVideo.parse(it).key }) { row ->
+                    val video = CtVideo.parse(row)
+                    CtContinueCard(video, row) { open(video) }
+                }
+            }
+        }
+        item {
+            CtSectionHeader(source?.value("name") ?: "影片", Modifier.padding(horizontal = CtDimens.Page)) {
+                TextButton(onClick = discover) { Text("查看全部") }
+            }
+            if (source == null) Box(Modifier.padding(CtDimens.Page)) {
+                CtMessage("请先启用至少一个本空间的点播源。", retry = sources)
+            }
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page))
+            error?.let { Box(Modifier.padding(CtDimens.Page)) { CtMessage(it, error = true) { retry++ } } }
+            if (posters.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
+                contentPadding = PaddingValues(horizontal = CtDimens.Page)) {
+                items(posters, key = { it.key }) { video ->
+                    CtPosterCard(video, { open(video) }, Modifier.width(CtDimens.PosterWidth), showSource = false)
+                }
+            }
         }
     }
 }

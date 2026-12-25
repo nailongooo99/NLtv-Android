@@ -46,6 +46,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.compose.material3:material3")
+    // COUI 2.3.0 is scoped exclusively to the bottom navigation bar.
+    implementation("io.github.suqi8.coui.kmp:coui-ui:2.3.0")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.ui:ui")

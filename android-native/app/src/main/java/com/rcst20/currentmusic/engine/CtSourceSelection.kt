@@ -41,7 +41,7 @@ internal data class CtSourceSelection(
 }
 
 internal enum class CtSourceBulk(val title: String, val description: String, val result: String) {
-    ENABLE_ALL("一键启用全部", "会启用所有当前点播源，包括成人标记来源；内容过滤设置保持不变。", "已启用所有点播来源"),
+    ENABLE_ALL("一键启用全部", "会启用当前空间的全部点播源；内容过滤设置保持不变。", "已启用所有点播来源"),
     DISABLE_ALL("一键禁用全部", "关闭全部点播来源，后续发现的来源也默认关闭。直播源不受影响。", "已禁用所有点播来源"),
     ENABLE_ADULT("一键启用成人内容", "仅启用成人标记点播源，并关闭内容过滤；其他来源的开关保持不变。", "已启用成人标记来源"),
     DISABLE_ADULT("一键禁用成人内容", "关闭成人标记点播源并开启内容过滤；其他来源的开关保持不变。过滤依赖接口提供的分类标记。", "已禁用成人标记来源并开启过滤")

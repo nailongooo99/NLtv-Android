@@ -79,7 +79,11 @@ internal fun CtChartPreview(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
 }
 
 @Composable
-internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
+internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit = {}) {
+    if (tv.privateSpace) {
+        CtVodPage(tv, open, onSources)
+        return
+    }
     var section by rememberSaveable { mutableStateOf("热榜") }
     var chart by rememberSaveable { mutableStateOf(ctHotLists.keys.first()) }
     var type by rememberSaveable { mutableStateOf("movie") }
@@ -88,7 +92,11 @@ internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
     val dataKey = "$section|$chart|$type|$tag|$bangumi"
     val shell = LocalShellPadding.current
     Column(Modifier.fillMaxSize().padding(top = shell.calculateTopPadding())) {
-        CtTabs(ctDiscoverSections, section) { section = it }
+        CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
+        if (section == "点播分类") {
+            CtVodPage(tv, open, onSources)
+            return@Column
+        }
         when (section) {
             "热榜" -> CtChipStrip(ctHotLists, chart, change = { chart = it })
             "豆瓣" -> CtChipStrip(ctDoubanTypes, type, change = { type = it }, trailing = {

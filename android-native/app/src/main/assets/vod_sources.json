@@ -771,8 +771,8 @@
     "name": "CK资源 · ckzy.me",
     "url": "https://ckzy.me/api.php/provide/vod/",
     "localVod": true,
-    "isAdult": false,
-    "defaultEnabled": true,
+    "isAdult": true,
+    "defaultEnabled": false,
     "origins": [
       {
         "collection": "tvbox",
@@ -821,6 +821,12 @@
         "id": "TV-CK资源",
         "name": "TV-CK资源",
         "url": "https://ckzy.me/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_ckzy",
+        "name": "CK资源",
+        "url": "https://ckzy.me/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -830,7 +836,7 @@
       "处女控",
       "TV-CK资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_bd3c0500399a339775a06b6a",
@@ -1215,7 +1221,7 @@
     "name": "iKun资源 · ikunzyapi.com",
     "url": "https://ikunzyapi.com/api.php/provide/vod",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -1265,6 +1271,12 @@
         "id": "TV-ikun资源",
         "name": "TV-ikun资源",
         "url": "https://ikunzyapi.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "视频采集3",
+        "name": "采集视频3",
+        "url": "https://ikunzyapi.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -1272,9 +1284,10 @@
       "ikun资源",
       "爱坤资源站",
       "自用-iKun资源",
-      "TV-ikun资源"
+      "TV-ikun资源",
+      "采集视频3"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_cc855a82f44a962d25273cee",
@@ -2297,12 +2310,19 @@
         "id": "21",
         "name": "155资源站",
         "url": "https://155api.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_155api",
+        "name": "155资源",
+        "url": "https://155api.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-155资源",
       "155黄色资源",
-      "155资源站"
+      "155资源站",
+      "155资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -3402,6 +3422,12 @@
         "id": "AV-91麻豆",
         "name": "AV-91麻豆",
         "url": "https://91md.me/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_91md",
+        "name": "91麻豆",
+        "url": "https://91md.me/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -3502,6 +3528,12 @@
         "id": "AV-JKUN资源",
         "name": "AV-JKUN资源",
         "url": "https://jkunzyapi.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_jkunzyapi",
+        "name": "鸡坤资源",
+        "url": "https://jkunzyapi.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -3509,7 +3541,8 @@
       "JKUN黄色资源",
       "JKUN资源站",
       "自用-AV-JKUN资源",
-      "💕jkun(直连)"
+      "💕jkun(直连)",
+      "鸡坤资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -3565,11 +3598,18 @@
         "id": "26",
         "name": "乐播资源站",
         "url": "https://lbapi9.com/api.php/provide/vod/"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_lbapi9",
+        "name": "乐播资源",
+        "url": "https://lbapi9.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-乐播资源",
-      "乐播资源站"
+      "乐播资源站",
+      "乐播资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -3640,6 +3680,12 @@
         "id": "奥斯卡",
         "name": "🔞采集.奥斯卡",
         "url": "https://aosikazy.com/api.php/provide/vod?ac=list"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "奥斯卡",
+        "name": "奥斯卡 | 采集",
+        "url": "https://aosikazy.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -3648,7 +3694,8 @@
       "奥斯卡资源站",
       "自用-AV-奥斯卡资源",
       "奥斯卡",
-      "🔞采集.奥斯卡"
+      "🔞采集.奥斯卡",
+      "奥斯卡 | 采集"
     ],
     "contentGroup": "成人内容"
   },
@@ -3713,6 +3760,12 @@
         "id": "奶香m",
         "name": "🔞采集.奶香香",
         "url": "https://naixxzy.com/api.php/provide/vod?ac=list"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_naixxzy",
+        "name": "奶香资源",
+        "url": "https://Naixxzy.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -3720,7 +3773,8 @@
       "奶香香资源站",
       "自用-AV-奶香香",
       "★奶香香(直连)",
-      "🔞采集.奶香香"
+      "🔞采集.奶香香",
+      "奶香资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -3748,6 +3802,12 @@
         "collection": "源合集-c",
         "id": "34",
         "name": "森林资源站",
+        "url": "https://slapibf.com/api.php/provide/vod/"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_slapibf",
+        "name": "森林资源",
         "url": "https://slapibf.com/api.php/provide/vod/"
       }
     ],
@@ -3810,11 +3870,18 @@
         "id": "38",
         "name": "玉兔资源站",
         "url": "https://apiyutu.com/api.php/provide/vod/"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_apiyutu",
+        "name": "玉兔资源",
+        "url": "https://apiyutu.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-玉兔资源",
-      "玉兔资源站"
+      "玉兔资源站",
+      "玉兔资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -3837,11 +3904,18 @@
         "id": "39",
         "name": "番号资源站",
         "url": "http://fhapi9.com/api.php/provide/vod/"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_fhapi9",
+        "name": "番号资源",
+        "url": "http://fhapi9.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-番号资源",
-      "番号资源站"
+      "番号资源站",
+      "番号资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -3915,12 +3989,19 @@
         "id": "AV-精品资源",
         "name": "AV-精品资源",
         "url": "https://www.jingpinx.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_jingpinx",
+        "name": "精品资源",
+        "url": "https://www.jingpinx.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-精品资源",
       "精品X资源站",
-      "自用-AV-精品资源"
+      "自用-AV-精品资源",
+      "精品资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -4000,13 +4081,20 @@
         "id": "AV-老色逼资源",
         "name": "AV-老色逼资源",
         "url": "https://apilsbzy1.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_apilsbzy1",
+        "name": "老色逼资源",
+        "url": "https://apilsbzy1.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-老色逼资源",
       "老色X资源站",
       "自用-AV-老色逼资源",
-      "💕老色逼(直连)"
+      "💕老色逼(直连)",
+      "老色逼资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -4232,12 +4320,19 @@
         "id": "AV-辣椒资源",
         "name": "AV-辣椒资源",
         "url": "https://apilj.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_apilj",
+        "name": "辣椒资源",
+        "url": "https://apilj.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "AV-辣椒资源",
       "辣椒资源站",
-      "自用-AV-辣椒资源"
+      "自用-AV-辣椒资源",
+      "辣椒资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -4341,6 +4436,12 @@
         "id": "AV-鲨鱼资源",
         "name": "AV-鲨鱼资源",
         "url": "https://shayuapi.com/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_shayuapi",
+        "name": "鲨鱼资源",
+        "url": "https://shayuapi.com/api.php/provide/vod/"
       }
     ],
     "aliases": [
@@ -4351,7 +4452,8 @@
       "💞鲨鱼资源💞",
       "成人40",
       "*鲨鱼资源",
-      "成人24"
+      "成人24",
+      "鲨鱼资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -4745,7 +4847,7 @@
     "name": "小鸡资源 · api.xiaojizy.live",
     "url": "https://api.xiaojizy.live/provide/vod",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -4765,13 +4867,20 @@
         "id": "小鸡资源",
         "name": "小鸡资源",
         "url": "https://api.xiaojizy.live/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_xiaojizy",
+        "name": "小妓子资源",
+        "url": "https://api.xiaojizy.live/provide/vod"
       }
     ],
     "aliases": [
       "小鸡资源",
-      "小鸡资源站"
+      "小鸡资源站",
+      "小妓子资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_b7e15016881c1e1fb38d4ff8",
@@ -5208,7 +5317,7 @@
     "name": "大X子资源站 · apidanaizi.com",
     "url": "https://apidanaizi.com/api.php/provide/vod/",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -5216,12 +5325,19 @@
         "id": "29",
         "name": "大X子资源站",
         "url": "https://apidanaizi.com/api.php/provide/vod/"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_apidanaizi",
+        "name": "大奶子资源",
+        "url": "https://apidanaizi.com/api.php/provide/vod"
       }
     ],
     "aliases": [
-      "大X子资源站"
+      "大X子资源站",
+      "大奶子资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_c1b06f719aae5e1439fd1eb2",
@@ -5248,11 +5364,18 @@
         "id": "premium_source_19",
         "name": "自用-桃花资源",
         "url": "https://thzy1.me/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_thzy1",
+        "name": "桃花资源",
+        "url": "https://thzy1.me/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "桃花资源站",
-      "自用-桃花资源"
+      "自用-桃花资源",
+      "桃花资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -5281,7 +5404,7 @@
     "name": "滴滴资源站 · api.ddapi.cc",
     "url": "https://api.ddapi.cc/api.php/provide/vod/",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -5295,20 +5418,27 @@
         "id": "didizy.com",
         "name": "♥滴滴(直连)",
         "url": "https://api.ddapi.cc/api.php/provide/vod?ac=list"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_ddapi",
+        "name": "滴滴资源",
+        "url": "https://api.ddapi.cc/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "滴滴资源站",
-      "♥滴滴(直连)"
+      "♥滴滴(直连)",
+      "滴滴资源"
     ],
-    "contentGroup": "待分类"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_7e4af83619f78c22d88ecb24",
     "name": "番茄资源站 · fqzy.me",
     "url": "https://fqzy.me/api.php/provide/vod/",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -5316,12 +5446,19 @@
         "id": "40",
         "name": "番茄资源站",
         "url": "https://fqzy.me/api.php/provide/vod/"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_fqzy",
+        "name": "番茄资源",
+        "url": "https://fqzy.me/api.php/provide/vod/"
       }
     ],
     "aliases": [
-      "番茄资源站"
+      "番茄资源站",
+      "番茄资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_e42d8f734c504f209654d3a6",
@@ -5648,7 +5785,7 @@
     "name": "艾旦资源站 · lovedan.net",
     "url": "https://lovedan.net/api.php/provide/vod",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -5662,20 +5799,27 @@
         "id": "lovedan",
         "name": "爱丹资源",
         "url": "https://lovedan.net/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_lovedan",
+        "name": "恋蛋资源",
+        "url": "https://lovedan.net/api.php/provide/vod/"
       }
     ],
     "aliases": [
       "艾旦资源站",
-      "爱丹资源"
+      "爱丹资源",
+      "恋蛋资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_404ac8a4275fdf2d4edc91bd",
     "name": "搜A-V资源站 · api.souavzyw.net",
     "url": "https://api.souavzyw.net/api.php/provide/vod",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -5683,19 +5827,26 @@
         "id": "66",
         "name": "搜A-V资源站",
         "url": "https://api.souavzyw.net/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_souavzyw",
+        "name": "搜AV资源",
+        "url": "https://api.souavzyw.net/api.php/provide/vod/"
       }
     ],
     "aliases": [
-      "搜A-V资源站"
+      "搜A-V资源站",
+      "搜AV资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_86da29fdf273fdd461e1f3ff",
     "name": "豆豆资源站 · api.douapi.cc",
     "url": "https://api.douapi.cc/api.php/provide/vod",
     "localVod": true,
-    "isAdult": false,
+    "isAdult": true,
     "defaultEnabled": false,
     "origins": [
       {
@@ -5703,12 +5854,19 @@
         "id": "69",
         "name": "豆豆资源站",
         "url": "https://api.douapi.cc/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_douapi",
+        "name": "豆资源",
+        "url": "https://api.douapi.cc/api.php/provide/vod/"
       }
     ],
     "aliases": [
-      "豆豆资源站"
+      "豆豆资源站",
+      "豆资源"
     ],
-    "contentGroup": "综合影视"
+    "contentGroup": "成人内容"
   },
   {
     "key": "vod_844abbae184cff08b6039b6f",
@@ -9324,11 +9482,18 @@
         "id": "*9号资源",
         "name": "*9号资源",
         "url": "http://fhapi9.com/api.php/provide/vod/at/xml"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_fhapi92",
+        "name": "番号XML",
+        "url": "http://fhapi9.com/api.php/provide/vod/at/xml"
       }
     ],
     "aliases": [
       "🔞番号资源",
-      "*9号资源"
+      "*9号资源",
+      "番号XML"
     ],
     "contentGroup": "成人内容"
   },
@@ -11193,10 +11358,17 @@
         "id": "madouse.la",
         "name": "成人01",
         "url": "http://madouse.la/api.php/provide/vod"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_madouse",
+        "name": "毛豆资源",
+        "url": "http://madouse.la/api.php/provide/vod/"
       }
     ],
     "aliases": [
-      "成人01"
+      "成人01",
+      "毛豆资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -11965,10 +12137,17 @@
         "id": "*91麻豆②",
         "name": "*91麻豆②",
         "url": "http://bt4.cc/api.php/provide/vod/from/mdm3u8"
+      },
+      {
+        "collection": "Tvbox18",
+        "id": "src_bt4",
+        "name": "BT资源",
+        "url": "http://bt4.cc/api.php/provide/vod/from/mdm3u8/"
       }
     ],
     "aliases": [
-      "*91麻豆②"
+      "*91麻豆②",
+      "BT资源"
     ],
     "contentGroup": "成人内容"
   },
@@ -13247,5 +13426,325 @@
       "🍊非凡┃影视"
     ],
     "contentGroup": "综合影视"
+  },
+  {
+    "key": "vod_b6c1927a5b99ee797d6d3c13",
+    "name": "嘿嘿 · api.heiapi.cc",
+    "url": "https://api.heiapi.cc/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_heiapi",
+        "name": "嘿嘿",
+        "url": "https://api.heiapi.cc/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "嘿嘿"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_dfa9cdebffee558589b8598a",
+    "name": "辣椒备用 · api.11bat.com",
+    "url": "http://api.11bat.com/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_11bat",
+        "name": "辣椒备用",
+        "url": "http://api.11bat.com/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "辣椒备用"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_bd716d7cf36746b58f71338f",
+    "name": "黄色仓库 · hsckzy888.com",
+    "url": "https://hsckzy888.com/api.php/provide/vod/from/hsckm3u8/at/json",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_hsckzy888",
+        "name": "黄色仓库",
+        "url": "https://hsckzy888.com/api.php/provide/vod/from/hsckm3u8/at/json"
+      }
+    ],
+    "aliases": [
+      "黄色仓库"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_ec180cf8cdbb95733ce274df",
+    "name": "杏吧资源 · xingba222.com",
+    "url": "https://xingba222.com/api.php/provide/vod",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_xingba222",
+        "name": "杏吧资源",
+        "url": "https://xingba222.com/api.php/provide/vod"
+      }
+    ],
+    "aliases": [
+      "杏吧资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_2e88caeaee1a90ed801c010c",
+    "name": "极品资源 · jipinvip.com",
+    "url": "https://jipinvip.com/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_jipinvip",
+        "name": "极品资源",
+        "url": "https://jipinvip.com/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "极品资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_52755c080b12994900f30cce",
+    "name": "性技资源 · api.xjzyapi.com",
+    "url": "https://api.xjzyapi.com/provide/vod",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_xjzyapi",
+        "name": "性技资源",
+        "url": "https://api.xjzyapi.com/provide/vod"
+      }
+    ],
+    "aliases": [
+      "性技资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_c5f1e36951f335f404f064bd",
+    "name": "出家人资源 · chujia.cc",
+    "url": "http://chujia.cc/api.php/provide/vod/from/m3u8/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_chujia",
+        "name": "出家人资源",
+        "url": "http://chujia.cc/api.php/provide/vod/from/m3u8/"
+      }
+    ],
+    "aliases": [
+      "出家人资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_b985a3fe1e0a9bda2c8f0c97",
+    "name": "19Q资源 · 19q.cc",
+    "url": "https://19q.cc/api.php/provide/vod",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_19q",
+        "name": "19Q资源",
+        "url": "https://19q.cc/api.php/provide/vod"
+      }
+    ],
+    "aliases": [
+      "19Q资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_4ab3bcae3be28733fdaea1fc",
+    "name": "91AV · 91av.cyou",
+    "url": "https://91av.cyou/api.php/provide/vod",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_91av",
+        "name": "91AV",
+        "url": "https://91av.cyou/api.php/provide/vod"
+      }
+    ],
+    "aliases": [
+      "91AV"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_e54f00d769949e9e96fe8f00",
+    "name": "搜AV备用 · api.souavzy.vip",
+    "url": "https://api.souavzy.vip/api.php/provide/vod/at/json",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_souavzy",
+        "name": "搜AV备用",
+        "url": "https://api.souavzy.vip/api.php/provide/vod/at/json"
+      }
+    ],
+    "aliases": [
+      "搜AV备用"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_32213316afb3bf819d34059e",
+    "name": "小湿妹资源 · xxavs.com",
+    "url": "https://xxavs.com/api.php/provide/vod/at/json",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_xxavs",
+        "name": "小湿妹资源",
+        "url": "https://xxavs.com/api.php/provide/vod/at/json"
+      }
+    ],
+    "aliases": [
+      "小湿妹资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_7ab8c5bf620e27c9ebbf6047",
+    "name": "玉兔资源站 · yutuzy3.com",
+    "url": "https://yutuzy3.com/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_yutuzy3",
+        "name": "玉兔资源站",
+        "url": "https://yutuzy3.com/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "玉兔资源站"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_125be22bb05745711999547b",
+    "name": "森林备用 · beiyong.slapibf.com",
+    "url": "https://beiyong.slapibf.com/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_beiyong",
+        "name": "森林备用",
+        "url": "https://beiyong.slapibf.com/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "森林备用"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_0cbc53f07e718c146dfc69fe",
+    "name": "百货资源 · ckbh1.xyz",
+    "url": "https://ckbh1.xyz/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_ckbh1",
+        "name": "百货资源",
+        "url": "https://ckbh1.xyz/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "百货资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_c60a55964952af6e9da4a04f",
+    "name": "大众资源 · cdn.dzzyapi.com",
+    "url": "https://cdn.dzzyapi.com/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "src_cdn",
+        "name": "大众资源",
+        "url": "https://cdn.dzzyapi.com/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "大众资源"
+    ],
+    "contentGroup": "成人内容"
+  },
+  {
+    "key": "vod_4cee0426e10e28d531baf754",
+    "name": "🔞爱豆传媒 · rourou.co",
+    "url": "https://rourou.co/api.php/provide/vod/",
+    "localVod": true,
+    "isAdult": true,
+    "defaultEnabled": false,
+    "origins": [
+      {
+        "collection": "Tvbox18",
+        "id": "爱豆传媒",
+        "name": "🔞爱豆传媒",
+        "url": "https://rourou.co/api.php/provide/vod/"
+      }
+    ],
+    "aliases": [
+      "🔞爱豆传媒"
+    ],
+    "contentGroup": "成人内容"
   }
 ]

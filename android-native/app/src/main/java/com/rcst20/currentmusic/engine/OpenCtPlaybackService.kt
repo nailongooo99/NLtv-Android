@@ -14,9 +14,11 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 import org.json.JSONObject
 
-class OpenCtPlaybackService : MediaSessionService() {
+open class OpenCtPlaybackService : MediaSessionService() {
+    protected open val privateSpace: Boolean = false
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var tv: OpenCtViewModel
@@ -29,12 +31,12 @@ class OpenCtPlaybackService : MediaSessionService() {
         super.onCreate()
         // The music service keeps Media3's default notification; video must have its own ID.
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this)
-            .setNotificationId(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID + 1)
+            .setNotificationId(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID + if (privateSpace) 2 else 1)
             .setChannelId("openct_playback")
             .setChannelName(R.string.openct_playback_channel)
             .build())
         val app = application as EngineApplication
-        tv = ViewModelProvider(app, ViewModelProvider.AndroidViewModelFactory.getInstance(app))[OpenCtViewModel::class.java]
+        tv = engineModel(app, privateSpace)
         val http = DefaultHttpDataSource.Factory().setUserAgent("OpenCT/1 Android")
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(25_000).setAllowCrossProtocolRedirects(false)
         val biliMediaHttp = DefaultHttpDataSource.Factory().setUserAgent(CT_BILI_WEB_UA)
@@ -69,8 +71,18 @@ class OpenCtPlaybackService : MediaSessionService() {
         tv.videoAutoplay = { enabled -> player.setPauseAtEndOfMediaItems(!enabled) }
         tv.videoPause = { checkpoint(); player.pause() }
         tv.videoStop = { checkpoint(); player.stop(); player.clearMediaItems() }
-        val launch = PendingIntent.getActivity(this, 31, Intent(this, OpenCtPlayerActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        session = MediaSession.Builder(this, player).setId("openct.video").setSessionActivity(launch).build()
+        val launchIntent = Intent(this, OpenCtPlayerActivity::class.java).putExtra("owner", tv.state.value.owner)
+        val launch = PendingIntent.getActivity(this, if (privateSpace) 32 else 31, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        session = MediaSession.Builder(this, player).setId(if (privateSpace) "openct.private.video" else "openct.video").setSessionActivity(launch).build()
+        if (privateSpace) scope.launch {
+            CtPrivacySession.state.collect { grant ->
+                if (!grant.open) {
+                    checkpoint()
+                    player.stop(); player.clearMediaItems()
+                    stopSelf()
+                }
+            }
+        }
         player.addListener(object : Player.Listener {
             private var renewAt = 0L
             override fun onPlayerError(error: PlaybackException) {
@@ -130,7 +142,10 @@ class OpenCtPlaybackService : MediaSessionService() {
         }
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
-        session.takeIf { controllerInfo.uid == android.os.Process.myUid() || controllerInfo.isTrusted }
+        session.takeIf {
+            if (privateSpace) CtPrivacySession.state.value.open && controllerInfo.uid == android.os.Process.myUid()
+            else controllerInfo.uid == android.os.Process.myUid() || controllerInfo.isTrusted
+        }
     override fun onTaskRemoved(rootIntent: Intent?) {
         checkpoint()
         if (session?.player?.playWhenReady != true) stopSelf()
@@ -140,4 +155,9 @@ class OpenCtPlaybackService : MediaSessionService() {
         session?.let { it.player.release(); it.release() }; session = null
         super.onDestroy()
     }
+}
+
+/** An independent Media3 session keeps private progress and notification metadata isolated. */
+class OpenCtPrivatePlaybackService : OpenCtPlaybackService() {
+    override val privateSpace = true
 }

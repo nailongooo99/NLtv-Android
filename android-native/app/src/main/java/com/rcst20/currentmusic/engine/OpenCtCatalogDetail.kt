@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -56,8 +57,14 @@ internal fun CtCatalogDetailPage(
         catch (e: Exception) { error = e.message ?: "暂时无法匹配播放来源" }
         finally { loading = false }
     }
-    val available = rows.filter { ctSameWork(subject, it) }.distinctBy { it.key }
-        .sortedByDescending { ctQualityRank(it.videoQuality) }
+    val state by tv.state.collectAsStateWithLifecycle()
+    var sourceSort by remember(seed.key) { mutableStateOf("default") }
+    val enabledRows = rows.filter { ctSameWork(subject, it) && tv.playbackSource(it.source) && tv.visibleVideo(it) }
+        .distinctBy { it.key }.sortedByDescending { ctQualityRank(it.videoQuality) }
+    LaunchedEffect(enabledRows.map { it.source }.distinct()) {
+        tv.testSources(state.sources.filter { source -> enabledRows.any { it.source == source.value("key") } }, force = false)
+    }
+    val available = if (sourceSort == "latency") enabledRows.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else enabledRows
     val select: (CtVideo) -> Unit = { video ->
         showSources = false
         open(if (subject.subjectSite == "douban") ctWithSubject(video, subject) else video)
@@ -162,7 +169,8 @@ internal fun CtCatalogDetailPage(
                                     Text(if (loading) "正在匹配…" else "${available.size} 个条目", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                Text("选择来源后查看选集并播放", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                                Text("选择来源后查看选集并播放。", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                                CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
                             }
                         }
                         error?.let { message ->
@@ -171,7 +179,7 @@ internal fun CtCatalogDetailPage(
                             }
                         }
                         items(available, key = { it.key }) { video ->
-                            Box(Modifier.padding(horizontal = CtDimens.Page)) { CtSourceResultRow(video) { select(video) } }
+                            Box(Modifier.padding(horizontal = CtDimens.Page)) { CtSourceResultRow(video, tv.latencyLabel(video.source)) { select(video) } }
                         }
                         if (!loading && available.isEmpty()) item(key = "empty") {
                             Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -221,6 +229,7 @@ internal fun CtCatalogDetailPage(
                             }
                             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                             Text("选择来源后查看选集并播放", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                                CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
                             if (sourcesStuck) HorizontalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                         }
                     }
@@ -230,7 +239,7 @@ internal fun CtCatalogDetailPage(
                         }
                     }
                     items(available, key = { it.key }) { video ->
-                        Box(Modifier.padding(horizontal = CtDimens.Page)) { CtSourceResultRow(video) { select(video) } }
+                        Box(Modifier.padding(horizontal = CtDimens.Page)) { CtSourceResultRow(video, tv.latencyLabel(video.source)) { select(video) } }
                     }
                     if (!loading && available.isEmpty()) item(key = "empty") {
                         Column(Modifier.padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -322,15 +331,16 @@ internal fun CtCatalogDetailPage(
             }
         }
     }
-    if (showSources && available.isNotEmpty()) CtSearchSourceSheet(CtSearchGroup(subject.key, available, timings), select, { showSources = false }, tv::quarantined)
+    if (showSources && available.isNotEmpty()) CtSearchSourceSheet(CtSearchGroup(subject.key, available, timings), tv, select, { showSources = false }, tv::quarantined)
 }
 
 @Composable
-internal fun CtSourceResultRow(video: CtVideo, onClick: () -> Unit) {
+internal fun CtSourceResultRow(video: CtVideo, latency: String, onClick: () -> Unit) {
     CtSurfaceCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(ctSourceLabel(video.sourceName), style = CtTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(latency, style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                 CtMediaBadges(video.videoQuality, video.audioQuality)
                 CtRatingBadge(video)
                 if (video.meta.isNotBlank()) {

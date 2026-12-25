@@ -136,7 +136,7 @@ internal class CtVodClient(transport: OkHttpClient = OkHttpClient()) {
         }
         val request = Request.Builder().url(if (url.isHttps) url.toString() else OpenCtApi.proxy(url.toString()))
             .header("Accept", "application/json, application/xml, text/plain, */*")
-            .header("User-Agent", "NLtv Android").build()
+            .header("User-Agent", "NLtv Android").header("Cache-Control", "no-cache").build()
         val call = http.newCall(request)
         next.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {

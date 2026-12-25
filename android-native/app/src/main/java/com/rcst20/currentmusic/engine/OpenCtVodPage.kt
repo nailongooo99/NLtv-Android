@@ -32,8 +32,8 @@ internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: 
     var error by remember { mutableStateOf<String?>(null) }
     var data by remember { mutableStateOf<CtVodPageData?>(null) }
     val adultFilter = tv.setting("filterAdult", false)
-    val enabledSources = state.sources.filter { it.optBoolean("localVod") && tv.enabled(it) &&
-        !(adultFilter && it.optBoolean("isAdult")) }
+    val availableSources = state.sources.filter { it.optBoolean("localVod") }
+    val enabledSources = availableSources.filter(tv::effectiveSource)
     val sources = enabledSources.filter { sourceGroup.isBlank() || ctSourceGroup(it) == sourceGroup }
     var genre by remember(selected, keyword, page, category) { mutableStateOf("") }
     val source = sources.firstOrNull { it.value("key") == selected }
@@ -67,9 +67,10 @@ internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                CtChoiceMenu("选择点播源", sources.associate { it.value("key") to it.value("name") }, selected) {
-                    selected = it; page = 1
-                }
+                CtPlaybackSourcePicker(tv, "选择点播源", selected, onSelect = { key ->
+                    sourceGroup = ""
+                    selected = key; category = ""; page = 1
+                }, allowEnable = true, candidates = availableSources)
             }
             TextButton(onClick = onSources) { Text("源管理") }
         }

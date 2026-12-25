@@ -49,12 +49,19 @@ class OpenCtPlayerActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var pip by mutableStateOf(false)
     private lateinit var tv: OpenCtViewModel
+    private var privateSpace = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as EngineApplication
-        tv = ViewModelProvider(app, ViewModelProvider.AndroidViewModelFactory.getInstance(app))[OpenCtViewModel::class.java]
+        privateSpace = intent.getLongExtra("owner", NLTV_LOCAL_OWNER) == NLTV_PRIVATE_OWNER
+        if (privateSpace && !CtPrivacySession.state.value.open) { finish(); return }
+        if (privateSpace) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        tv = engineModel(app, privateSpace)
         setContent {
+            val privacy by CtPrivacySession.state.collectAsStateWithLifecycle()
+            LaunchedEffect(privacy.open) { if (privateSpace && !privacy.open) { controller?.pause(); finish() } }
+            if (privateSpace && !privacy.open) return@setContent
             val appearance = remember { EngineAppearance(this) }
             val dark = appearance.theme == ThemeChoice.DARK ||
                 (appearance.theme != ThemeChoice.LIGHT && androidx.compose.foundation.isSystemInDarkTheme())
@@ -70,7 +77,7 @@ class OpenCtPlayerActivity : ComponentActivity() {
         }
     }
     private fun enterPip() {
-        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
+        if (privateSpace || !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
         if (controller?.currentMediaItem == null) return
         runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
     }
@@ -83,7 +90,7 @@ class OpenCtPlayerActivity : ComponentActivity() {
         super.onStop()
         if (pip && !isInPictureInPictureMode) controller?.pause()
     }
-    override fun onDestroy() { if (isFinishing) tv.pauseVideo(); controller = null; super.onDestroy() }
+    override fun onDestroy() { if (isFinishing && ::tv.isInitialized) tv.pauseVideo(); controller = null; super.onDestroy() }
     companion object {
         internal fun open(context: Context, video: CtVideo, index: Int, position: Long, owner: Long) {
             context.startActivity(Intent(context, OpenCtPlayerActivity::class.java).putExtra("video", video.toJson().toString())
@@ -222,7 +229,7 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
     LaunchedEffect(retry) {
         loading = true; error = null
         try {
-            val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, OpenCtPlaybackService::class.java))).buildAsync()
+            val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, if (tv.privateSpace) OpenCtPrivatePlaybackService::class.java else OpenCtPlaybackService::class.java))).buildAsync()
             val connected = suspendCancellableCoroutine<MediaController> { next ->
                 next.invokeOnCancellation { MediaController.releaseFuture(future) }
                 future.addListener({ try { if (next.isActive) next.resume(future.get()) } catch (e: Exception) { if (next.isActive) next.resumeWithException(e) } }, ContextCompat.getMainExecutor(context))
@@ -516,7 +523,11 @@ private fun ctMediaItem(video: CtVideo, episode: CtEpisode, index: Int, owner: L
             else if (episode.url.contains(".m3u8", true)) setMimeType(MimeTypes.APPLICATION_M3U8)
             else if (episode.url.contains(".mpd", true)) setMimeType(MimeTypes.APPLICATION_MPD)
         }
-        .setMediaMetadata(MediaMetadata.Builder().setTitle(if (video.source == "__live__") video.title else "${video.title} · ${episode.title}")
-            .setArtist(ctSourceLabel(video.sourceName)).setArtworkUri(OpenCtApi.image(video.cover).takeIf(String::isNotBlank)?.let(android.net.Uri::parse))
-            .setExtras(extras).build()).build()
+        .setMediaMetadata(MediaMetadata.Builder().apply {
+            // Android media notifications and lock-screen surfaces must not reveal private titles/art.
+            if (owner == NLTV_PRIVATE_OWNER) setTitle("NLtv").setArtist("本机播放")
+            else setTitle(if (video.source == "__live__") video.title else "${video.title} · ${episode.title}")
+                .setArtist(ctSourceLabel(video.sourceName)).setArtworkUri(OpenCtApi.image(video.cover).takeIf(String::isNotBlank)?.let(android.net.Uri::parse))
+            setExtras(extras)
+        }.build()).build()
 }

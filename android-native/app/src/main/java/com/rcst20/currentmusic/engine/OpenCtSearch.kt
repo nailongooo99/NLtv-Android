@@ -35,7 +35,7 @@ internal fun CtSearchPage(
 ) {
     val state by tv.state.collectAsStateWithLifecycle()
     var word by rememberSaveable { mutableStateOf(state.query) }
-    val prefs = LocalContext.current.getSharedPreferences("engine_style", Context.MODE_PRIVATE)
+    val prefs = LocalContext.current.getSharedPreferences(if (tv.privateSpace) "engine_style_private" else "engine_style", Context.MODE_PRIVATE)
     var sort by rememberSaveable {
         mutableStateOf(
             prefs.getString("openct_search_sort", null)
@@ -56,6 +56,7 @@ internal fun CtSearchPage(
     LaunchedEffect(state.query) { word = state.query; source = ""; merge = true; pickedId = null }
     LaunchedEffect(Unit) {
         prefs.edit().putString("openct_search_sort", sort).apply()
+        if (tv.privateSpace) return@LaunchedEffect
         try {
             hot = tv.api.call("/api/hot-list", mapOf("id" to "douban_movie_weekly"))
                 .optJSONArray("items")?.objects().orEmpty().map { it.value("title") }
@@ -77,9 +78,12 @@ internal fun CtSearchPage(
         if (query.isNotBlank()) focus.clearFocus()
         tv.search(query)
     }
+    LaunchedEffect(state.revision, source) {
+        if (source.isNotBlank() && !tv.playbackSource(source)) { source = ""; pickedId = null }
+    }
     val rawResults = remember(state.videos, state.query, source, merge, sort, state.searching, state.timings, state.revision, subject) {
         ctSearchGroups(
-            state.videos.map { tv.restoreSubject(it, subject) }, state.query, source, merge, sort,
+            state.videos.filter { tv.visibleVideo(it) && tv.playbackSource(it.source) }.map { tv.restoreSubject(it, subject) }, state.query, source, merge, sort,
             stableOrder = state.searching, timings = state.timings
         )
     }
@@ -111,11 +115,8 @@ internal fun CtSearchPage(
             CtChoiceMenu("排序", linkedMapOf("combined" to "综合排序", "quality" to "画质降序", "latency" to "延时优先"), sort) {
                 sort = it; prefs.edit().putString("openct_search_sort", it).putBoolean("openct_quality_sort", it == "quality").apply()
             }
-            if (state.searched) CtChoiceMenu(
-                "播放来源", mapOf("" to "全部来源") + state.sources.associate {
-                    it.value("key") to ctSourceLabel(it.value("name"))
-                }, source
-            ) { source = it; pickedId = null }
+            if (state.searched) CtPlaybackSourcePicker(tv, "播放来源", source,
+                onSelect = { source = it; pickedId = null }, allOption = true)
             CtFilterPill("来源管理", leadingIcon = R.drawable.ic_settings, onClick = sources)
         }
         val emptyQuery = word.isBlank()
@@ -288,15 +289,22 @@ internal fun CtSearchPage(
         tv.clearSearchHistory(); clearHistory = false
     }
     results.firstOrNull { it.id == pickedId }?.let { group ->
-        CtSearchSourceSheet(group, onSelect = { pickedId = null; open(it) }, onDismiss = { pickedId = null }, quarantined = tv::quarantined)
+        CtSearchSourceSheet(group, tv, onSelect = { pickedId = null; open(it) }, onDismiss = { pickedId = null }, quarantined = tv::quarantined)
     }
 }
 
 @Composable
 internal fun CtSearchSourceSheet(
-    group: CtSearchGroup, onSelect: (CtVideo) -> Unit, onDismiss: () -> Unit,
+    group: CtSearchGroup, tv: OpenCtViewModel, onSelect: (CtVideo) -> Unit, onDismiss: () -> Unit,
     quarantined: (String) -> Boolean = { false }
 ) {
+    val state by tv.state.collectAsStateWithLifecycle()
+    var sourceSort by rememberSaveable { mutableStateOf("default") }
+    val available = group.sources.filter { tv.playbackSource(it.source) && tv.visibleVideo(it) }
+    LaunchedEffect(available.map { it.source }) {
+        tv.testSources(state.sources.filter { source -> available.any { it.source == source.value("key") } }, force = false)
+    }
+    val ordered = if (sourceSort == "latency") available.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else available
     CtModalSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = 560.dp),
@@ -306,16 +314,16 @@ internal fun CtSearchSourceSheet(
             item {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(group.video.title, style = CtTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("选择播放来源 · ${group.sourceCount} 个来源", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                    Text("选择播放来源 · ${available.size} 个来源", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
+                    CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
                 }
             }
-            items(group.sources.map(group::withDoubanSubject), key = { it.key }) { video ->
-                val timing = group.timings[video.source]
+            items(ordered.map(group::withDoubanSubject), key = { it.key }) { video ->
+                val latency = state.sourceLatencyMs[video.source]
                 val (statusText, statusTone) = when {
                     quarantined(video.source) -> "隔离中" to CtStatusTone.ERROR
-                    timing != null && !timing.ok -> "失败" to CtStatusTone.ERROR
-                    timing != null && timing.firstMs > 0 -> "约 ${timing.firstMs} ms" to (if (timing.firstMs < 1200) CtStatusTone.OK else CtStatusTone.WARN)
-                    else -> "延时未知" to CtStatusTone.NEUTRAL
+                    latency != null -> tv.latencyLabel(video.source) to (if (latency < 1200) CtStatusTone.OK else CtStatusTone.WARN)
+                    else -> tv.latencyLabel(video.source) to CtStatusTone.NEUTRAL
                 }
                 CtSurfaceCard(onClick = { onSelect(video) }, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

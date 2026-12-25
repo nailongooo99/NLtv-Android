@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Viewing data is stored locally, independently of any account. */
-internal class OpenCtStore(context: Context, owner: Long) {
+internal class OpenCtStore(private val context: Context, private val owner: Long) {
     private val prefs = context.getSharedPreferences("openct_data_$owner", Context.MODE_PRIVATE)
     private var state = runCatching { JSONObject(prefs.getString("state", "{}").orEmpty()) }.getOrDefault(JSONObject())
     init {
@@ -104,7 +104,54 @@ internal class OpenCtStore(context: Context, owner: Long) {
         if (kind == "disabledSources" || kind == "enabledSources") cachedSourceSelection = null
         save()
     }
-    fun export(): String = json("app" to "NLtv", "version" to 1,
+    /**
+     * Move known legacy adult-source records into the separate space before exposing public pages.
+     * Commit destination first, then source. A crash/retry is idempotent; timestamps are preserved.
+     * Untagged old search strings cannot be reliably classified and are not destructively guessed.
+     */
+    fun moveMarkedTo(destination: OpenCtStore, knownKeys: Set<String>) {
+        require(owner == NLTV_LOCAL_OWNER && destination.owner == NLTV_PRIVATE_OWNER)
+        val nextPublic = JSONObject(state.toString())
+        val nextPrivate = JSONObject(destination.state.toString())
+        var modified = false
+        val marked = knownKeys + map("customVod").filter { it.optBoolean("isAdult") }.flatMap(::ctSourceKeys)
+        for (kind in listOf("favorites", "watch", "adMarks", "customVod")) {
+            val sourceRows = nextPublic.optJSONObject(kind) ?: continue
+            val targetRows = nextPrivate.optJSONObject(kind) ?: JSONObject()
+            for (key in sourceRows.keys().asSequence().toList()) {
+                val row = sourceRows.optJSONObject(key) ?: continue
+                val sourceKey = if (kind == "customVod") row.value("key").ifBlank { key } else row.value("sourceKey")
+                // Never guess that a mixed public source belongs to the private catalog.
+                val isMarked = sourceKey in marked || (kind == "customVod" && row.optBoolean("isAdult"))
+                if (!isMarked) continue
+                if (kind == "watch") CtWatchHistory.merge(targetRows, key, row, preferExistingIfNewer = true)
+                else if (targetRows.optJSONObject(key)?.optLong("at")?.let { it > row.optLong("at") } != true)
+                    targetRows.put(key, row)
+                sourceRows.remove(key); modified = true
+            }
+            nextPublic.put(kind, sourceRows); nextPrivate.put(kind, targetRows)
+        }
+        for (kind in listOf("enabledSources", "disabledSources")) {
+            val from = list(kind)
+            val moving = from.filter { it in marked }
+            if (moving.isNotEmpty()) {
+                val opposite = if (kind == "enabledSources") "disabledSources" else "enabledSources"
+                val prior = destination.list(kind)
+                val conflicts = destination.list(opposite).toSet()
+                nextPrivate.put(kind, JSONArray((prior + moving.filterNot { it in conflicts }).distinct()))
+                nextPublic.put(kind, JSONArray(from.filterNot { it in marked }))
+                modified = true
+            }
+        }
+        if (!modified) return
+        check(destination.prefs.edit().putString("state", nextPrivate.toString()).commit()) { "无法保存独立空间记录" }
+        destination.state = nextPrivate; destination.cachedSourceSelection = null
+        check(prefs.edit().putString("state", nextPublic.toString()).commit()) { "无法保存主空间记录" }
+        state = nextPublic; cachedSourceSelection = null
+    }
+
+    private fun backupSpace(): String = if (owner == NLTV_PRIVATE_OWNER) "private" else "public"
+    fun export(): String = json("app" to "NLtv", "version" to 1, "space" to backupSpace(),
         "at" to System.currentTimeMillis(), "favorites" to (state.optJSONObject("favorites") ?: JSONObject()),
         "watch" to (state.optJSONObject("watch") ?: JSONObject()), "live" to (state.optJSONObject("live") ?: JSONObject()),
         "adMarks" to (state.optJSONObject("adMarks") ?: JSONObject()),
@@ -113,11 +160,16 @@ internal class OpenCtStore(context: Context, owner: Long) {
         "liveSources" to JSONArray(map("live").map { json("name" to it.value("name"), "url" to it.value("url")) }),
         "searchHistory" to JSONArray(list("searchHistory")), "disabledSources" to JSONArray(list("disabledSources")),
         "sourcePolicy" to (state.optJSONObject("sourcePolicy") ?: JSONObject()),
-        "settings" to json("filterAdult" to setting("filterAdult", false), "autoplayNext" to setting("autoplayNext", true),
+        "settings" to json("filterAdult" to (owner != NLTV_PRIVATE_OWNER), "autoplayNext" to setting("autoplayNext", true),
             "skipAds" to setting("skipAds", true), "danmakuOn" to setting("danmakuOn", true))).toString(2)
     fun import(raw: String): Int {
         require(raw.length <= 4_000_000) { "导入文件过大" }
         val data = JSONObject(raw)
+        require(data.value("space").ifBlank { "public" } == backupSpace()) { "不能将其他空间的备份导入当前空间" }
+        val markedSources = if (owner == NLTV_LOCAL_OWNER) {
+            (CtVodSources.builtIn(context) + map("customVod"))
+                .filter { it.optBoolean("isAdult") }.flatMap(::ctSourceKeys).toSet()
+        } else emptySet()
         require(MAPS.any(data::has)) { "不是有效的 CurrentTV / OpenCT 备份" }
         var count = 0
         MAPS.forEach { kind ->
@@ -125,6 +177,12 @@ internal class OpenCtStore(context: Context, owner: Long) {
             require(entries.length() <= 5000) { "导入条目过多" }
             entries.keys().asSequence().toList().forEach { key ->
                 val item = entries.optJSONObject(key) ?: return@forEach
+                if (owner == NLTV_LOCAL_OWNER && (item.optBoolean("isAdult") ||
+                        item.value("sourceKey") in markedSources || item.value("key") in markedSources ||
+                        (kind == "customVod" && CtVodSources.endpoint(item.value("url")) != null &&
+                            CtVodSources.key(item.value("url")) in markedSources) ||
+                        CtVodClient.isAdultLabel(item.value("typeName") + " " + item.value("sourceName") +
+                            (if (kind == "customVod") " " + item.value("name") else "")))) return@forEach
                 val valid = when (kind) {
                     "live" -> item.value("url").startsWith("http") && item.value("id").isNotBlank()
                     "customVod" -> CtVodSources.endpoint(item.value("url")) != null
@@ -175,7 +233,7 @@ internal class OpenCtStore(context: Context, owner: Long) {
             save()
         }
         data.optJSONObject("settings")?.let { o ->
-            listOf("filterAdult", "autoplayNext", "skipAds", "danmakuOn").forEach { k ->
+            listOf("autoplayNext", "skipAds", "danmakuOn").forEach { k ->
                 if (o.has(k)) prefs.edit().putBoolean(k, o.optBoolean(k)).apply()
             }
         }

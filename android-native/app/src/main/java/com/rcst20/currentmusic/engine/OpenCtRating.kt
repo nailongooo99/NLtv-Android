@@ -19,6 +19,10 @@ import kotlinx.coroutines.launch
 /** A separate score block: value first, source and voters alongside, no fabricated distribution. */
 @Composable
 internal fun CtDetailRatingSection(video: CtVideo, tv: OpenCtViewModel, onResolved: (CtVideo) -> Unit) {
+    if (tv.privateSpace) {
+        CtRatingBadge(video)
+        return
+    }
     var film by remember(video.key) { mutableStateOf(tv.restoreSubject(video)) }
     var candidates by remember(video.key) { mutableStateOf(emptyList<CtVideo>()) }
     var loading by remember(video.key) { mutableStateOf(false) }

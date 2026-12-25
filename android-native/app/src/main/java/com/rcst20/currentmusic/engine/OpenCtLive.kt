@@ -79,8 +79,6 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { bulkAction = CtSourceBulk.ENABLE_ALL.name }, enabled = state.sources.isNotEmpty()) { Text("一键启用全部") }
                     FilledTonalButton(onClick = { bulkAction = CtSourceBulk.DISABLE_ALL.name }) { Text("一键禁用全部") }
-                    OutlinedButton(onClick = { bulkAction = CtSourceBulk.ENABLE_ADULT.name }) { Text("一键启用成人内容") }
-                    OutlinedButton(onClick = { bulkAction = CtSourceBulk.DISABLE_ADULT.name }) { Text("一键禁用成人内容") }
                     FilledTonalButton(onClick = { tv.testSources(state.sources) }, enabled = state.sources.isNotEmpty()) { Text("检测全部") }
                     OutlinedButton(onClick = { text = ""; notice = null; paste = true }) { Text("粘贴点播源") }
                     OutlinedButton(onClick = { importFile.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }) { Text("导入文件") }
@@ -94,7 +92,7 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
         item(key = "tip") {
             CtSurfaceCard {
                 Text(
-                    "连续失败 3 次会暂停搜索该源 10 分钟。新增预设和成人标记源默认关闭。批量操作作用于所有点播源，不受当前筛选限制；内容过滤依赖影片与来源标记。设置保存在本机。",
+                    "连续失败 3 次会暂停搜索该源 10 分钟。新增预设默认关闭。批量操作仅作用于当前空间的点播源，不受当前筛选限制；设置保存在本机。",
                     style = CtTheme.typography.bodySmall,
                     color = CtTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -163,7 +161,7 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
             notice?.let { Text(it, color = CtTheme.colorScheme.error) }
         }
     }
-    CtSourceBulk.entries.firstOrNull { it.name == bulkAction }?.let { action ->
+    listOf(CtSourceBulk.ENABLE_ALL, CtSourceBulk.DISABLE_ALL).firstOrNull { it.name == bulkAction }?.let { action ->
         CtConfirm(action.title + "？", action.description, { bulkAction = "" }) {
             tv.bulkSources(action); bulkAction = ""; notice = action.result
         }

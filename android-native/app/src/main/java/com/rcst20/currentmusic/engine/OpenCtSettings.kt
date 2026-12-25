@@ -29,6 +29,8 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
     var status by remember { mutableStateOf<String?>(null) }
     var confirm by rememberSaveable { mutableStateOf("") }
     var showBiliAccount by remember { mutableStateOf(false) }
+    var filterAuth by remember { mutableStateOf(false) }
+    var changeLock by remember { mutableStateOf(false) }
     var showDanmakuSettings by remember { mutableStateOf(false) }
     val danmakuPrefs = remember(context) { OpenCtDanmakuPrefs(context) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -58,7 +60,7 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 12.dp, extraBottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        item(key = "bili") {
+        if (!tv.privateSpace) item(key = "bili") {
             CtSettingsGroup("播放服务") {
                 val biliDesc = if (state.biliLocalConnected) {
                     val vip = state.biliLocalVipLabel.ifBlank { if (state.biliLocalVip) "大会员" else "普通账号" }
@@ -77,22 +79,33 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
                 CtSettingsDivider()
                 CtSettingsToggle("打开即全屏", "进入播放器后横屏观看", tv.setting("startFullscreen", false)) { tv.setSetting("startFullscreen", it) }
                 CtSettingsDivider()
-                CtSettingsToggle("过滤成人内容", "按来源与内容标记过滤搜索结果", tv.setting("filterAdult", false)) { tv.setSetting("filterAdult", it) }
-                CtSettingsDivider()
+                if (!tv.privateSpace) {
+                    CtSettingsToggle("过滤成人内容", "默认强制开启；关闭需远程鉴权，应用退至后台后恢复过滤", tv.setting("filterAdult", true)) { enabled ->
+                        if (enabled) tv.setSetting("filterAdult", true) else filterAuth = true
+                    }
+                    CtSettingsDivider()
+                } else {
+                    CtSettingsRow("更改空间锁", "使用设备指纹、面容或 4 / 6 位数字密码", R.drawable.ic_privacy_lock) { changeLock = true }
+                    CtSettingsDivider()
+                    CtSettingsRow("立即锁定", "返回主空间并结束本空间播放", R.drawable.ic_privacy_lock) { CtPrivacySession.closePrivate() }
+                    CtSettingsDivider()
+                }
                 CtSettingsToggle("自动跳过广告", "播放到手动标记的广告区间时自动跳过", tv.setting("skipAds", true)) { tv.setSetting("skipAds", it) }
                 CtSettingsDivider()
-                CtSettingsToggle("B 站弹幕默认开启", "匹配到 B 站视频后自动显示弹幕", tv.setting("danmakuOn", true)) { tv.setSetting("danmakuOn", it) }
-                CtSettingsDivider()
-                CtSettingsRow("弹幕显示设置", "透明度、字号、速度、显示区域与类型屏蔽", R.drawable.ic_messages) { showDanmakuSettings = true }
-                CtSettingsDivider()
+                if (!tv.privateSpace) {
+                    CtSettingsToggle("B 站弹幕默认开启", "匹配到 B 站视频后自动显示弹幕", tv.setting("danmakuOn", true)) { tv.setSetting("danmakuOn", it) }
+                    CtSettingsDivider()
+                    CtSettingsRow("弹幕显示设置", "透明度、字号、速度、显示区域与类型屏蔽", R.drawable.ic_messages) { showDanmakuSettings = true }
+                    CtSettingsDivider()
+                }
                 CtSettingsRow("播放源管理", "启用来源、检测连接与恢复搜索", R.drawable.ic_tv, onClick = sources)
                 CtSettingsDivider()
                 CtSettingsRow("观看历史", "继续观看并管理播放进度", R.drawable.ic_clock, onClick = history)
             }
         }
-        item(key = "data") {
+        if (!tv.privateSpace) item(key = "data") {
             CtSettingsGroup("数据与备份") {
-                CtSettingsRow("导出备份", "收藏、进度与设置；不包含登录凭据", R.drawable.ic_download) { export.launch("NLtv-backup.json") }
+                CtSettingsRow("导出备份", if (tv.privateSpace) "仅本空间数据；导出文件未加密，请妥善保管" else "收藏、进度与设置；不包含登录凭据", R.drawable.ic_download) { export.launch(if (tv.privateSpace) "NLtv-private-backup.json" else "NLtv-backup.json") }
                 CtSettingsDivider()
                 CtSettingsRow("导入备份文件", "合并 CurrentTV / OpenCT JSON 备份", R.drawable.ic_import) { importFile.launch(arrayOf("application/json", "text/plain")) }
                 CtSettingsDivider()
@@ -120,12 +133,16 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
                 CtSettingsRow("清空广告标记", "删除所有手动标记的广告区间", R.drawable.ic_clock, danger = true) { confirm = "adMarks" }
             }
         }
-        item(key = "notice") {
+        if (!tv.privateSpace) item(key = "notice") {
             Text("B 站目录由流声引擎提供；播放使用已绑定的本机 B 站账号直连（凭据仅加密保存在本机，不上传服务器）。地区、会员或 DRM 限制会提示并提供官方入口。内容由已配置的第三方来源提供，请遵守来源许可与当地法律。",
                 style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
         }
     }
+    if (filterAuth && !tv.privateSpace) CtPrivacyAccessDialog(filterOnly = true,
+        onDismiss = { filterAuth = false }, onGranted = { filterAuth = false; CtPrivacySession.relaxFilter() })
+    if (changeLock && tv.privateSpace && CtPrivacySession.state.value.open) CtPrivacyAccessDialog(changeLock = true,
+        onDismiss = { changeLock = false }, onGranted = { changeLock = false })
     if (showBiliAccount) CtBiliAccountSheet(tv, onDismiss = { showBiliAccount = false })
     if (showDanmakuSettings) CtDanmakuSettingsSheet(danmakuPrefs) { showDanmakuSettings = false }
     if (importText) CtDialog(
