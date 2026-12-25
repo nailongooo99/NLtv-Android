@@ -1,6 +1,5 @@
 package com.rcst20.currentmusic.engine
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -270,7 +269,7 @@ internal fun CtCatalogDetailPage(
                 }
             }
 
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = !wideSplit && showFloatingCta && available.isNotEmpty(),
                 enter = EngineMotion.floatingBarEnter(reduced),
                 exit = EngineMotion.floatingBarExit(reduced),

@@ -1,6 +1,5 @@
 package com.rcst20.currentmusic.engine
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
@@ -458,7 +457,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 }
             }
 
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = !wideSplit && showFloatingCta && count > 0,
                 enter = EngineMotion.floatingBarEnter(reduced),
                 exit = EngineMotion.floatingBarExit(reduced),
