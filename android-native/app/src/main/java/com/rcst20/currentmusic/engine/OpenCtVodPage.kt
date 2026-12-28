@@ -17,7 +17,7 @@ import kotlinx.coroutines.CancellationException
 /** Browse one endpoint at a time, independent of the existing Discover and global search pages. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit) {
+internal fun ctVodPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit): CtPageSlots {
     val state by tv.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf("") }
     var sourceGroup by rememberSaveable { mutableStateOf("") }
@@ -64,7 +64,7 @@ internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: 
         catch (e: Exception) { error = e.message ?: "点播接口暂不可用，请切换来源" }
         finally { loading = false }
     }
-    CtPinnedPageHeader(header = {
+    return CtPageSlots(header = {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -100,7 +100,7 @@ internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: 
             error?.let { CtMessage(it, error = true) { retry++ } }
             if (sources.isEmpty() && !loading) CtMessage("暂无启用的 MacCMS 点播来源，可在源管理中启用或导入。", retry = onSources)
         }
-    }) {
+    }, body = {
         LazyVerticalGrid(columns = GridCells.Adaptive(132.dp), modifier = Modifier.fillMaxSize(),
             contentPadding = shellContentPadding(horizontal = 16.dp, extraTop = 12.dp, extraBottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -115,5 +115,5 @@ internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: 
                 }
             }
         }
-    }
+    })
 }

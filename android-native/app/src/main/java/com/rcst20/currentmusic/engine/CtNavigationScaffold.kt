@@ -85,6 +85,15 @@ private fun MaterialBackdropSpec.toViewBlurStyle() = ViewBlurStyle(
 )
 
 /**
+ * Layout slots for pages whose fixed controls are part of the Large top bar.
+ * Both lambdas share the same page-owned state; only [body] is recorded into the backdrop.
+ */
+internal data class CtPageSlots(
+    val header: @Composable () -> Unit,
+    val body: @Composable () -> Unit,
+)
+
+/**
  * Material 3 scaffold with full-viewport page content. The only backdrop modifier is on
  * the content sibling, never on its consuming navigation bars or separate dialog windows.
  * The real measured top/bottom bar heights are supplied to list contentPadding.

@@ -22,7 +22,8 @@
   组件自带形状裁剪、高光、阴影和触摸聚光。FloatingNavigationBarScrim 使用 NLtv 背景色，
   位于采集内容之外、胶囊之下，仅在底栏可见时存在。
 - Scaffold 的实际测量高度和系统 Insets 通过 LocalShellPadding 分发给列表 contentPadding；
-  固定筛选/搜索控件用 CtPinnedPageHeader 测量并叠放在列表之上，保留可操作性。
+  分类和发现页的固定筛选控件由 COUI TopAppBar.bottomContent 统一测量；其他固定搜索/筛选控件
+  仍由 CtPinnedPageHeader 测量并叠放在列表之上，保留可操作性。
   全宽列表及网格可滚动至顶、底栏下方，首尾保留安全间距。在短窗口/大字号时固定控件可滚动。
   IME 由外层统一处理，导航条使用 COUI bottomInsets 与底部切口的并集。
 - 标签选中由原 CtTab 状态决定；标签作用域内共同保存 COUI TopAppBarState 与
@@ -127,3 +128,48 @@ Release 沿用原工程策略为未签名包，正式安装/更新前须使用�
 ## Git 提交描述
 
 `refactor(android): 接入 COUI 2.3.0 统一导航实时模糊并优化滚动安全区域与隐私手势仲裁`
+
+
+## 分类顶栏模糊补充修复（Phase 1 Category Glow Fix）
+
+问题：上一版的发现页/点播分类页（隐私空间的分类入口也直接复用点播页）将固定分类栏放在
+CtPinnedPageHeader 内。该组件位于页面内容采集树内，并带不透明背景。
+COUI 的 TopAppBarGlow 仅覆盖 Large 标题栏，不覆盖分类栏，造成渐进模糊非连续。
+
+本次仅修改分类相关导航结构：
+
+- 新增 CtPageSlots 将同一页面状态的分类前景控件与滚动列表分开传递。
+- 普通发现（热榜、豆瓣、番剧、点播分类）、隐私空间分类和独立点播入口全部将分类控件
+  交给 COUI TopAppBar 的官方 bottomContent。普通发现嵌套点播分类时合并两层分类控件，
+  不建立第二套顶栏或模糊层。
+- COUI 2.3.0 的布局将 bottomContentPlaceable.height 加入 layoutHeight，再调用
+  measureGlow(statusBarInsetPx + layoutHeight)，并额外测量 24dp 渐进带；由此在标题、
+  来源类型、影片分类、题材与搜索框背景之间连续使用同一 TopAppBarGlow。
+  按钮、标签和搜索框位于 Glow 之后，不参与背景录制且保持清晰。
+- 保持页面原 Material 3 颜色、部件、indication、文字选择与 overscroll；
+  不改分类查询、分页、播放源、隐私认证、路由及底栏业务。
+- 根据可用窗口高度限制固定控件的最大高度，并支持短窗口内的垂直滚动。
+  实际列表头部安全区仍由 Scaffold 测量（包含标题及分类控件），不再重复添加分类高度。
+- 使用原 COUIScrollBehavior 和同一 LayerBackdrop；不复制 Shader、不创建第二个捕获层。
+
+本次源码变更：CtLargePageBar.kt、CtNavigationScaffold.kt、OpenCtUi.kt、
+OpenCtDiscover.kt、OpenCtVodPage.kt。新增 CtCategoryTopBarTest.kt（androidTest）
+用于在设备上检查分类控件随顶栏测量、首项位于安全区域及滚动后仍可点击。
+该布局测试尚未由 Android 设备执行。
+
+验证：已核对随附 COUI 2.3.0 的 bottomContent 与 measureGlow 实际测量/绘制源码，
+并比对上一版工程，确认点播请求状态与回调不变；再次尝试 Gradle Debug、DebugAndroidTest、
+Release 和 UnitTest，仍在下载 Gradle 9.3.1 时遭遇 Network is unreachable，
+无法实际编译或验收 GPU 像素效果。
+
+连接设备后从 android-native 执行：
+
+```sh
+bash ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rcst20.currentmusic.engine.CtCategoryTopBarTest
+```
+
+真机重点：四个发现分区、隐私空间分类、独立点播页分别从首屏滚至海报经过分类栏背后，
+确认模糊从状态栏/标题至分类栏下方连续减弱，横屏、IME、深浅色、返回顶部及切换空间均无残留。
+其他非分类页面保持上一版实现。
+
+Git: fix(android): 将普通与隐私分类栏接入 COUI Large 顶栏连续渐进模糊

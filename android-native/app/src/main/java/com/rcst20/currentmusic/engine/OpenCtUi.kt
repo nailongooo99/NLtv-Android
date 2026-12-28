@@ -148,6 +148,13 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                 // Secondary routes get a fresh scope; returning to a tab restores both.
                 val page: @Composable () -> Unit = {
                     val scrollBehavior = rememberCtNavigationScrollBehavior(reduced)
+                    val categoryPage = when (route) {
+                        "vod" -> ctVodPageSlots(tv, open, onSources = { route = "sources" })
+                        "search", "sources", "live", "history", "settings" -> null
+                        else -> if (tab == CtTab.DISCOVER) {
+                            ctDiscoverPageSlots(tv, open, onSources = { route = "sources" })
+                        } else null
+                    }
                     val bottom: (@Composable (LayerBackdrop?) -> Unit)? = if (showNavigation) {
                         { backdrop ->
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
@@ -164,6 +171,10 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                             CtLargePageBar(
                                 scrollBehavior = scrollBehavior,
                                 backdrop = backdrop,
+                                bottomContent = categoryPage?.header,
+                                // Only a measurement allowance for the foreground controls.
+                                // Actual list padding still comes from the Scaffold.
+                                minimumBodyHeight = if (showNavigation) 152.dp else 64.dp,
                                 title = when (route) {
                                     "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "点播"
                                     "history" -> "观看历史"; "settings" -> "设置"; else -> if (tv.privateSpace) "NL隐私空间" else "NLtv"
@@ -183,10 +194,11 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                         },
                         bottomBar = bottom,
                     ) {
-                        when (route) {
+                        if (categoryPage != null) {
+                            categoryPage.body()
+                        } else when (route) {
                             "search" -> CtSearchPage(tv, open, sources = { route = "sources" }, subject = searchSubject, clearSubject = clearSearchSubject)
                             "sources" -> CtSourcesPage(tv)
-                            "vod" -> CtVodPage(tv, open, onSources = { route = "sources" })
                             "live" -> CtLivePage(tv)
                             "history" -> CtHistoryPage(tv, open)
                             "settings" -> CtSettingsPage(tv, appearance, sources = { route = "sources" }, history = { route = "history" })
@@ -194,7 +206,8 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                                 CtTab.HOME -> if (tv.privateSpace) CtPrivacyHomePage(tv, open, vod = { route = "vod" },
                                     sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
                                 else CtHomePage(tv, open, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
-                                CtTab.DISCOVER -> CtDiscoverPage(tv, open, onSources = { route = "sources" })
+                                // Category pages exclusively use the foreground/body slots above.
+                                CtTab.DISCOVER -> Unit
                                 CtTab.FAVORITES -> CtFavoritesPage(tv, open)
                                 CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
                             }

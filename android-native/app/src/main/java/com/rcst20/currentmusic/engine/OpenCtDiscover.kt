@@ -79,21 +79,26 @@ internal fun CtChartPreview(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
 }
 
 @Composable
-internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit = {}) {
-    if (tv.privateSpace) {
-        CtVodPage(tv, open, onSources)
-        return
-    }
+internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit = {}): CtPageSlots {
+    // Private Discover is the existing VOD category browser; never fall through to public data.
+    if (tv.privateSpace) return ctVodPageSlots(tv, open, onSources)
     var section by rememberSaveable { mutableStateOf("热榜") }
     var chart by rememberSaveable { mutableStateOf(ctHotLists.keys.first()) }
     var type by rememberSaveable { mutableStateOf("movie") }
     var tag by rememberSaveable { mutableStateOf("热门") }
     var bangumi by rememberSaveable { mutableStateOf("today") }
     val dataKey = "$section|$chart|$type|$tag|$bangumi"
-    CtPinnedPageHeader(
+    val sectionTabs: @Composable () -> Unit = {
+        CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
+    }
+    val vod = if (section == "点播分类") ctVodPageSlots(tv, open, onSources) else null
+    return CtPageSlots(
         header = {
-            CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
-            when (section) {
+            sectionTabs()
+            // Both filter rows occupy one COUI bottomContent slot, not nested opaque headers.
+            if (vod != null) {
+                vod.header()
+            } else when (section) {
                 "热榜" -> CtChipStrip(ctHotLists, chart, change = { chart = it })
                 "豆瓣" -> CtChipStrip(ctDoubanTypes, type, change = { type = it }, trailing = {
                     CtChoiceMenu("选择标签", ctDoubanTags, tag) { tag = it }
@@ -101,26 +106,27 @@ internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSour
                 "番剧" -> CtChipStrip(ctBangumiFilters, bangumi, change = { bangumi = it })
             }
         },
-    ) {
-        if (section == "点播分类") {
-            CtVodPage(tv, open, onSources)
-        } else {
-            val reduced = LocalReducedMotion.current
-            AnimatedContent(
-                targetState = dataKey,
-                transitionSpec = {
-                    EngineMotion.tabTransition(direction = 1, reduced = reduced)
-                },
-                modifier = Modifier.fillMaxSize(),
-                label = "ct-discover-section"
-            ) { keyTarget ->
-                val activeSection = keyTarget.substringBefore('|')
-                key(keyTarget) {
-                    CtDiscoverResults(tv, activeSection, chart, type, tag, bangumi, open)
+        body = {
+            if (vod != null) {
+                vod.body()
+            } else {
+                val reduced = LocalReducedMotion.current
+                AnimatedContent(
+                    targetState = dataKey,
+                    transitionSpec = {
+                        EngineMotion.tabTransition(direction = 1, reduced = reduced)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    label = "ct-discover-section"
+                ) { keyTarget ->
+                    val activeSection = keyTarget.substringBefore('|')
+                    key(keyTarget) {
+                        CtDiscoverResults(tv, activeSection, chart, type, tag, bangumi, open)
+                    }
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
