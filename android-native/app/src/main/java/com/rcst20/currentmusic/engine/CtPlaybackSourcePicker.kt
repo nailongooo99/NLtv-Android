@@ -42,10 +42,11 @@ internal fun CtPlaybackSourcePicker(
                 Text(title, style = CtTheme.typography.titleLarge)
                 CtTextField(query, { query = it.take(200) }, placeholder = "搜索名称或接口地址",
                     modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    CtFilterPill("默认顺序", sort == "default") { sort = "default" }
-                    CtFilterPill("延迟优先", sort == "latency") { sort = "latency" }
+                CtCouiSegments(
+                    options = linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"),
+                    selected = sort, onSelect = { sort = it }, modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { tv.testSources(enabled) }) { Text("重新测速") }
                 }
                 Text("仅展示连接成功且取得实际延迟的来源；代理接口显示代理链路耗时。",

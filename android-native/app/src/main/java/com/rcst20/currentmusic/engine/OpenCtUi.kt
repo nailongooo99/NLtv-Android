@@ -263,7 +263,7 @@ private fun CtQuickShortcutPill(icon: Int, label: String, onClick: () -> Unit) {
 private fun CtHeroBanner(items: List<JSONObject>?, error: String?, onRetry: () -> Unit, listState: LazyListState, open: (CtVideo) -> Unit) {
     val featured = items.orEmpty().take(5).map { ctChartItem(it, "豆瓣") }
     if (items == null && error == null) {
-        Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(size = 26.dp) }
         return
     }
     if (featured.isEmpty()) return

@@ -116,11 +116,12 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
             CtSettingsGroup("外观") {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("主题", style = CtTheme.typography.labelLarge, color = CtTheme.colorScheme.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeChoice.entries.forEach { option ->
-                            CtFilterPill(option.label, selected = appearance.theme == option) { appearance.theme(option) }
-                        }
-                    }
+                    CtCouiSegments(
+                        options = ThemeChoice.entries.associate { it.name to it.label },
+                        selected = appearance.theme.name,
+                        onSelect = { id -> ThemeChoice.entries.firstOrNull { it.name == id }?.let { appearance.theme(it) } },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

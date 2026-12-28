@@ -224,7 +224,7 @@ internal fun OpenCtVideoStage(
             }
             if (loading && error == null) {
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color.White)
+                    CircularProgressIndicator(color = Color.White, size = 26.dp)
                 }
             }
         }

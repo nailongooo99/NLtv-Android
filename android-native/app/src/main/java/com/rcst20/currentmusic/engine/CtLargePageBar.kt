@@ -23,7 +23,7 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.ThemeController
 
-/** Only navigation surfaces use COUI; category foreground controls stay Material 3. */
+/** Navigation and explicitly adapted COUI controls share the Material 3 theme and one glow. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CtLargePageBar(
@@ -75,7 +75,7 @@ internal fun CtLargePageBar(
                         LocalTextSelectionColors provides pageSelection,
                     ) {
                         // COUI measures one continuous glow over the title + this entire slot.
-                        // The slot stays transparent; only the Material 3 controls draw fills.
+                        // The slot stays transparent; only the foreground controls draw fills.
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             // Limit unusually tall filters on short windows/IME without reserving
                             // another inset or hiding them behind the navigation bar.

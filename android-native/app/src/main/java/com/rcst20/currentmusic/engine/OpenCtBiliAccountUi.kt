@@ -53,7 +53,7 @@ private fun CtBiliQrImage(content: String, modifier: Modifier = Modifier) {
         if (bmp != null) {
             Image(bmp.asImageBitmap(), "哔哩哔哩登录二维码", Modifier.fillMaxSize())
         } else {
-            CircularProgressIndicator(Modifier.size(28.dp))
+            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(size = 26.dp) }
         }
     }
 }
@@ -231,7 +231,7 @@ internal fun CtBiliAccountSheet(
                             CtBiliQrImage(session.url)
                         } else if (qrLoading) {
                             Box(Modifier.size(216.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
+                                CircularProgressIndicator(size = 26.dp)
                             }
                         }
                         Text(

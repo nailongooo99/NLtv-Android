@@ -439,8 +439,22 @@ internal fun CtChipStrip(
     options: Map<String, String>, value: String, change: (String) -> Unit,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    CtFilterRow {
-        options.forEach { (id, label) -> CtFilterPill(label, selected = value == id) { if (id != value) change(id) } }
-        trailing?.invoke()
+    if (trailing == null) {
+        CtCouiChipTabs(options, value, change)
+    } else {
+        // 下拉筛选保留原 Material 3 菜单；窄屏让菜单独占一行，不遮挡分类胶囊。
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < 360.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+                Column {
+                    CtCouiChipTabs(options, value, change)
+                    Box(Modifier.padding(horizontal = CtDimens.Page)) { trailing() }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    CtCouiChipTabs(options, value, change, Modifier.weight(1f))
+                    Box(Modifier.widthIn(max = 160.dp).padding(end = CtDimens.Page)) { trailing() }
+                }
+            }
+        }
     }
 }

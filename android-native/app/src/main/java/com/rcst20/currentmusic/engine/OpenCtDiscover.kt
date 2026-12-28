@@ -1,6 +1,5 @@
 package com.rcst20.currentmusic.engine
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -87,7 +86,6 @@ internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, o
     var type by rememberSaveable { mutableStateOf("movie") }
     var tag by rememberSaveable { mutableStateOf("热门") }
     var bangumi by rememberSaveable { mutableStateOf("today") }
-    val dataKey = "$section|$chart|$type|$tag|$bangumi"
     val sectionTabs: @Composable () -> Unit = {
         CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
     }
@@ -110,19 +108,10 @@ internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, o
             if (vod != null) {
                 vod.body()
             } else {
-                val reduced = LocalReducedMotion.current
-                AnimatedContent(
-                    targetState = dataKey,
-                    transitionSpec = {
-                        EngineMotion.tabTransition(direction = 1, reduced = reduced)
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    label = "ct-discover-section"
-                ) { keyTarget ->
-                    val activeSection = keyTarget.substringBefore('|')
-                    key(keyTarget) {
-                        CtDiscoverResults(tv, activeSection, chart, type, tag, bangumi, open)
-                    }
+                // 分类是唯一业务状态。切换后立即销毁旧结果的请求协程，
+                // 不让退出动画中的旧页面以新分类参数再次发起请求。
+                key(section, chart, type, tag, bangumi) {
+                    CtDiscoverResults(tv, section, chart, type, tag, bangumi, open)
                 }
             }
         },

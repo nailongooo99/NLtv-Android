@@ -163,13 +163,13 @@ internal fun VerticalDivider(modifier: Modifier = Modifier, color: Color = Mater
 @Composable
 internal fun LinearProgressIndicator(progress: () -> Float, modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary, trackColor: Color = MaterialTheme.colorScheme.secondaryContainer) =
-    androidx.compose.material3.LinearProgressIndicator(progress = { progress().let { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f } },
-        modifier = modifier, color = color, trackColor = trackColor)
+    CtCouiLinearProgress(progress = progress(), modifier = modifier, color = color, trackColor = trackColor)
 @Composable
-internal fun LinearProgressIndicator(modifier: Modifier = Modifier) = androidx.compose.material3.LinearProgressIndicator(modifier)
+internal fun LinearProgressIndicator(modifier: Modifier = Modifier) = CtCouiLinearProgress(progress = null, modifier = modifier)
 @Composable
-internal fun CircularProgressIndicator(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) =
-    androidx.compose.material3.CircularProgressIndicator(modifier, color)
+internal fun CircularProgressIndicator(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary,
+    size: androidx.compose.ui.unit.Dp = io.github.suqi8.coui.kmp.basic.ProgressIndicatorDefaults.DefaultLoadingViewSize) =
+    CtCouiCircularLoading(modifier = modifier, color = color, size = size)
 @Composable
 internal fun Scaffold(modifier: Modifier = Modifier, containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = androidx.compose.material3.contentColorFor(containerColor), topBar: @Composable () -> Unit = {},

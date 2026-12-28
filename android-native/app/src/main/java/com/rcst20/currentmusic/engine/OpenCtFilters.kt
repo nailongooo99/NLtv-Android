@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,19 +51,7 @@ internal fun CtFilterPill(
 
 @Composable
 internal fun CtTabs(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
-    if (labels.isEmpty()) return
-    val index = labels.indexOf(selected).coerceAtLeast(0)
-    androidx.compose.material3.SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page)
-    ) {
-        labels.forEachIndexed { i, label ->
-            SegmentedButton(
-                selected = i == index, onClick = { onSelect(label) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, labels.size),
-                label = { Text(label, maxLines = 1) })
-        }
-    }
-
+    CtCouiChipTabs(labels.associateWith { it }, selected, onSelect)
 }
 
 @Composable

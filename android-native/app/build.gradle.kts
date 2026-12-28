@@ -46,7 +46,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.compose.material3:material3")
-    // COUI 2.3.0 is scoped to the floating navigation and Large page top bars.
+    // COUI 2.3.0: navigation, large page bars and explicitly adapted progress/category controls.
     implementation("io.github.suqi8.coui.kmp:coui-ui:2.3.0")
     implementation("io.github.suqi8.coui.kmp:coui-blur-android:2.3.0")
     implementation("androidx.compose.foundation:foundation")
