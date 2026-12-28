@@ -95,8 +95,7 @@ internal fun CtSearchPage(
     } else rawResults
     val showCandidates = candidates.isNotEmpty() && (!state.searched || word.trim() != state.query.trim())
 
-    val shell = LocalShellPadding.current
-    Column(Modifier.fillMaxSize().padding(top = shell.calculateTopPadding())) {
+    CtPinnedPageHeader(header = {
         CtSearchBar(
             value = word,
             onValueChange = { value ->
@@ -119,6 +118,7 @@ internal fun CtSearchPage(
                 onSelect = { source = it; pickedId = null }, allOption = true)
             CtFilterPill("来源管理", leadingIcon = R.drawable.ic_settings, onClick = sources)
         }
+    }) {
         val emptyQuery = word.isBlank()
         val reduced = LocalReducedMotion.current
         AnimatedContent(
@@ -126,16 +126,13 @@ internal fun CtSearchPage(
             transitionSpec = {
                 EngineMotion.tabTransition(direction = if (targetState) -1 else 1, reduced = reduced)
             },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             label = "ct-search-stage"
         ) { isIdle ->
         if (isIdle) {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = CtDimens.Page, end = CtDimens.Page,
-                    top = 14.dp, bottom = shell.calculateBottomPadding() + 20.dp
-                ),
+                contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 14.dp, extraBottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 item(key = "history") {
@@ -204,7 +201,7 @@ internal fun CtSearchPage(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize()) {
+            CtPinnedPageHeader(header = {
                 if (showCandidates) {
                     CtSurfaceCard(Modifier.padding(horizontal = CtDimens.Page, vertical = 6.dp)) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -254,18 +251,18 @@ internal fun CtSearchPage(
                             TextButton(onClick = tv::restoreSearchSources, enabled = !state.searching) { Text("恢复并重试") }
                         }
                     }
+                }
+            }) {
+                if (state.searched) {
                     if (!state.searching && results.isEmpty() && state.searchMessage == null) {
-                        Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 14.dp)) {
+                        Box(Modifier.padding(shellTopPadding()).padding(horizontal = CtDimens.Page, vertical = 14.dp)) {
                             CtEmptyState(R.drawable.ic_search, "没有找到相关影片", "请更换关键词，或前往点播源管理启用其他来源。", actionLabel = "管理来源", onAction = sources)
                         }
                     } else {
-                        BoxWithConstraints(Modifier.weight(1f)) {
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
                             LazyVerticalGrid(
                                 GridCells.Fixed(ctPosterColumns(maxWidth)),
-                                contentPadding = PaddingValues(
-                                    start = CtDimens.Page, end = CtDimens.Page,
-                                    top = 12.dp, bottom = shell.calculateBottomPadding() + 20.dp
-                                ),
+                                contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 12.dp, extraBottom = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
                                 verticalArrangement = Arrangement.spacedBy(18.dp)
                             ) {

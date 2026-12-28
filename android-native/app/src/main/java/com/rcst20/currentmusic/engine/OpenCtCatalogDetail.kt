@@ -13,8 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,17 +138,51 @@ internal fun CtCatalogDetailPage(
         }
     }
 
-    val pageScrollBehavior = COUIScrollBehavior()
-    Column(Modifier.fillMaxSize().nestedScroll(pageScrollBehavior.nestedScrollConnection)) {
-        CtLargePageBar(
+    val pageScrollBehavior = rememberCtNavigationScrollBehavior(reduced)
+    CtNavigationScaffold(
+        scrollBehavior = pageScrollBehavior,
+        topBar = { backdrop -> CtLargePageBar(
             title = subject.title,
             scrollBehavior = pageScrollBehavior,
+            backdrop = backdrop,
             navigationIcon = { IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "返回") } },
             actions = { IconButton(onClick = { onSearch(subject.title) }) {
                 Icon(painterResource(R.drawable.ic_search), "手动搜索")
             } }
-        )
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(CtTheme.colorScheme.background)) {
+        ) },
+        overlay = {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val wideSplit = maxWidth >= 680.dp
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !wideSplit && showFloatingCta && available.isNotEmpty(),
+                    enter = EngineMotion.floatingBarEnter(reduced),
+                    exit = EngineMotion.floatingBarExit(reduced),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CtControlSurface(Modifier.widthIn(max = 460.dp).fillMaxWidth(), shape = CircleShape) {
+                            Button(
+                                onClick = { if (available.size == 1) select(available.single()) else showSources = true },
+                                shape = CircleShape,
+                                modifier = Modifier.padding(8.dp).fillMaxWidth().height(46.dp)
+                            ) {
+                                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("选择来源并播放")
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
@@ -160,7 +192,7 @@ internal fun CtCatalogDetailPage(
                             .width(leftWidth)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 28.dp),
+                            .padding(shellContentPadding(extraBottom = 28.dp)),
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
                         heroBlock(false)
@@ -170,7 +202,7 @@ internal fun CtCatalogDetailPage(
                     VerticalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 36.dp),
+                        contentPadding = shellContentPadding(extraTop = 12.dp, extraBottom = 36.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item(key = "sources-title") {
@@ -215,7 +247,7 @@ internal fun CtCatalogDetailPage(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 110.dp),
+                    contentPadding = shellContentPadding(extraBottom = 110.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     item(key = "hero") { heroBlock(true) }
@@ -227,7 +259,8 @@ internal fun CtCatalogDetailPage(
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(CtTheme.colorScheme.background.copy(alpha = if (sourcesStuck) 0.95f else 0f))
+                                .padding(if (sourcesStuck) shellTopPadding() else PaddingValues(0.dp))
+                                    .background(CtTheme.colorScheme.background.copy(alpha = if (sourcesStuck) 0.95f else 0f))
                                 .padding(top = 0.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = if (sourcesStuck) 8.dp else 0.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -269,32 +302,7 @@ internal fun CtCatalogDetailPage(
                 }
             }
 
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !wideSplit && showFloatingCta && available.isNotEmpty(),
-                enter = EngineMotion.floatingBarEnter(reduced),
-                exit = EngineMotion.floatingBarExit(reduced),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CtControlSurface(Modifier.widthIn(max = 460.dp).fillMaxWidth(), shape = CircleShape) {
-                        Button(
-                            onClick = { if (available.size == 1) select(available.single()) else showSources = true },
-                            shape = CircleShape,
-                            modifier = Modifier.padding(8.dp).fillMaxWidth().height(46.dp)
-                        ) {
-                            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("选择来源并播放")
-                        }
-                    }
-                }
-            }
+
         }
     }
     if (showSources) CtSearchSourceSheet(CtSearchGroup(subject.key, enabledRows, timings), tv, select, { showSources = false }, tv::quarantined)

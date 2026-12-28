@@ -3,8 +3,6 @@ package com.rcst20.currentmusic.engine
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
@@ -17,8 +15,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
-import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+
+import io.github.suqi8.coui.kmp.basic.FloatingAccessoryNavigationBarDefaults
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarAccessory
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -48,7 +49,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -144,14 +144,26 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                 val density = LocalDensity.current
                 val keyboard = WindowInsets.ime.getBottom(density) > 0
                 val showNavigation = route.isBlank() && !keyboard
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val scrollBehavior = key(route, tab, tv.privateSpace) { COUIScrollBehavior() }
-                    val bottomSpace = if (showNavigation) 88.dp else 0.dp
-                    Scaffold(
-                        modifier = Modifier.fillMaxSize().imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
-                        topBar = {
+                // A tab owns both its saveable screen state and its COUI scroll state.
+                // Secondary routes get a fresh scope; returning to a tab restores both.
+                val page: @Composable () -> Unit = {
+                    val scrollBehavior = rememberCtNavigationScrollBehavior(reduced)
+                    val bottom: (@Composable (LayerBackdrop?) -> Unit)? = if (showNavigation) {
+                        { backdrop ->
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                                FloatingNavigationBarScrim(color = CtTheme.colorScheme.background)
+                                CtBottomNavigation(tab, dark, tv.privateSpace, backdrop, onPrivacy) {
+                                    if (tab != it) tab = it
+                                }
+                            }
+                        }
+                    } else null
+                    CtNavigationScaffold(
+                        scrollBehavior = scrollBehavior,
+                        topBar = { backdrop ->
                             CtLargePageBar(
                                 scrollBehavior = scrollBehavior,
+                                backdrop = backdrop,
                                 title = when (route) {
                                     "search" -> "搜索"; "sources" -> "播放源"; "live" -> "电视直播"; "vod" -> "点播"
                                     "history" -> "观看历史"; "settings" -> "设置"; else -> if (tv.privateSpace) "NL隐私空间" else "NLtv"
@@ -168,38 +180,29 @@ internal fun OpenCtScreen(tv: OpenCtViewModel, appearance: EngineAppearance,
                                     }
                                 }
                             )
-                        }
-                    ) { padding ->
-                        Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
-                                CompositionLocalProvider(LocalShellPadding provides PaddingValues(bottom = bottomSpace)) {
-                                    when (route) {
-                                        "search" -> CtSearchPage(tv, open, sources = { route = "sources" }, subject = searchSubject, clearSubject = clearSearchSubject)
-                                        "sources" -> CtSourcesPage(tv)
-                                        "vod" -> CtVodPage(tv, open, onSources = { route = "sources" })
-                                        "live" -> CtLivePage(tv)
-                                        "history" -> CtHistoryPage(tv, open)
-                                        "settings" -> CtSettingsPage(tv, appearance, sources = { route = "sources" }, history = { route = "history" })
-                                        else -> saved.SaveableStateProvider(tab.name) {
-                                            when (tab) {
-                                                CtTab.HOME -> if (tv.privateSpace) CtPrivacyHomePage(tv, open, vod = { route = "vod" },
-                                                    sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
-                                                else CtHomePage(tv, open, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
-                                                CtTab.DISCOVER -> CtDiscoverPage(tv, open, onSources = { route = "sources" })
-                                                CtTab.FAVORITES -> CtFavoritesPage(tv, open)
-                                                CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
-                                            }
-                                        }
-                                    }
-                                }
+                        },
+                        bottomBar = bottom,
+                    ) {
+                        when (route) {
+                            "search" -> CtSearchPage(tv, open, sources = { route = "sources" }, subject = searchSubject, clearSubject = clearSearchSubject)
+                            "sources" -> CtSourcesPage(tv)
+                            "vod" -> CtVodPage(tv, open, onSources = { route = "sources" })
+                            "live" -> CtLivePage(tv)
+                            "history" -> CtHistoryPage(tv, open)
+                            "settings" -> CtSettingsPage(tv, appearance, sources = { route = "sources" }, history = { route = "history" })
+                            else -> when (tab) {
+                                CtTab.HOME -> if (tv.privateSpace) CtPrivacyHomePage(tv, open, vod = { route = "vod" },
+                                    sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
+                                else CtHomePage(tv, open, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, history = { route = "history" }, discover = { tab = CtTab.DISCOVER })
+                                CtTab.DISCOVER -> CtDiscoverPage(tv, open, onSources = { route = "sources" })
+                                CtTab.FAVORITES -> CtFavoritesPage(tv, open)
+                                CtTab.MINE -> CtMinePage(tv, history = { route = "history" }, vod = { route = "vod" }, live = { route = "live" }, sources = { route = "sources" }, settings = { route = "settings" })
                             }
                         }
                     }
-                    // Draw over the page, not in a Scaffold bottom-bar background band.
-                    if (showNavigation) Box(Modifier.align(Alignment.BottomCenter)) {
-                        CtBottomNavigation(tab, dark, tv.privateSpace, onPrivacy) { tab = it }
-                    }
                 }
+                if (route.isBlank()) saved.SaveableStateProvider("tab:${tab.name}") { page() }
+                else key(route) { page() }
             }
         }
     }
@@ -357,19 +360,12 @@ private fun CtHomePage(
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { hotError = e.message }
     }
-    val shell = LocalShellPadding.current
-    val reduced = LocalReducedMotion.current
     val listState = rememberLazyListState()
     val shortcutsStuck by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex >= 1 } }
-    val stickyTopPad by animateDpAsState(
-        targetValue = if (shortcutsStuck) shell.calculateTopPadding() else 0.dp,
-        animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced),
-        label = "ct-home-sticky-top"
-    )
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 0.dp, bottom = shell.calculateBottomPadding() + 24.dp),
+        contentPadding = shellContentPadding(extraBottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item(key = "hero") {
@@ -379,8 +375,8 @@ private fun CtHomePage(
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .padding(if (shortcutsStuck) shellTopPadding() else PaddingValues(0.dp))
                     .background(CtTheme.colorScheme.surface)
-                    .padding(top = stickyTopPad)
             ) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -513,9 +509,8 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
     val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().map(CtVideo::parse).filter(tv::visibleVideo) }
     var managing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<CtVideo?>(null) }
-    val shell = LocalShellPadding.current
     LaunchedEffect(favorites.isEmpty()) { if (favorites.isEmpty()) managing = false }
-    Column(Modifier.fillMaxSize().padding(top = shell.calculateTopPadding())) {
+    CtPinnedPageHeader(header = {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -534,18 +529,16 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
                 }
             }
         }
+    }) {
         if (favorites.isEmpty()) {
-            Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 8.dp)) {
+            Box(Modifier.padding(shellTopPadding()).padding(horizontal = CtDimens.Page, vertical = 8.dp)) {
                 CtEmptyState(R.drawable.ic_heart, "还没有收藏影片", "在影片详情或播放页点击收藏，会在这里保留片源与选集入口。")
             }
         } else {
-            BoxWithConstraints(Modifier.weight(1f)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     GridCells.Fixed(ctPosterColumns(maxWidth)),
-                    contentPadding = PaddingValues(
-                        start = CtDimens.Page, end = CtDimens.Page,
-                        top = 8.dp, bottom = shell.calculateBottomPadding() + 20.dp
-                    ),
+                    contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 8.dp, extraBottom = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
@@ -618,7 +611,7 @@ private fun CtMinePage(tv: OpenCtViewModel, history: () -> Unit, vod: () -> Unit
     val state by tv.state.collectAsStateWithLifecycle()
     val favorites = remember(state.revision) { tv.store?.map("favorites").orEmpty().count { tv.visibleVideo(CtVideo.parse(it)) } }
     val watched = remember(state.revision) { tv.store?.map("watch").orEmpty().count { tv.visibleVideo(CtVideo.parse(it)) } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = shellContentPadding(horizontal = 16.dp, extraTop = 16.dp, extraBottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Text("我的", style = CtTheme.typography.headlineMedium)
             CtSurfaceCard(Modifier.padding(top = 12.dp)) {
@@ -662,8 +655,8 @@ internal fun ctTime(seconds: Long): String {
 /** A held, leftward drag is the only way to expose the private entry. */
 @Composable
 private fun CtBottomNavigation(tab: CtTab, dark: Boolean, privateSpace: Boolean,
-    onPrivacy: () -> Unit, onSelected: (CtTab) -> Unit) {
-    var revealed by remember(privateSpace) { mutableStateOf(false) }
+    backdrop: LayerBackdrop?, onPrivacy: () -> Unit, onSelected: (CtTab) -> Unit) {
+    var revealed by remember(privateSpace, tab) { mutableStateOf(false) }
     var suppressGestureSelection by remember(privateSpace) { mutableStateOf(false) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -678,44 +671,66 @@ private fun CtBottomNavigation(tab: CtTab, dark: Boolean, privateSpace: Boolean,
     }
     val controller = remember(dark) { ThemeController(colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light) }
     val reduced = LocalReducedMotion.current
+    val material = rememberCtMaterialBackdrop(backdrop)
+    val colors = CtTheme.colorScheme
     COUITheme(controller = controller) {
+        CompositionLocalProvider(LocalMaterialBackdrop provides material) {
         BoxWithConstraints(Modifier.fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .windowInsetsPadding(FloatingNavigationBarDefaults.bottomInsets())
+            .windowInsetsPadding(FloatingNavigationBarDefaults.bottomInsets()
+                .union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom)))
             .height(88.dp)) {
             val full = minOf(280.dp, (maxWidth - 32.dp).coerceAtLeast(0.dp))
             val compact = minOf(full * 0.84f, (maxWidth - 100.dp).coerceAtLeast(0.dp))
+            val accessoryGap = 12.dp
+            val accessorySize = FloatingAccessoryNavigationBarDefaults.AccessorySize
             val width by animateDpAsState(if (revealed) compact else full,
                 animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), label = "nav-width")
-            val left by animateDpAsState(if (revealed) 16.dp else (maxWidth - full) / 2,
+            val left by animateDpAsState(if (revealed) (maxWidth - compact - accessoryGap - accessorySize) / 2 else (maxWidth - full) / 2,
                 animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), label = "nav-left")
             val gesture = if (privateSpace) Modifier else Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val threshold = 48.dp.toPx()
-                    val slop = viewConfiguration.touchSlop
+                    val capsuleTop = ((88.dp - FloatingNavigationBarDefaults.Height) / 2).toPx()
+                    val capsuleBottom = capsuleTop + FloatingNavigationBarDefaults.Height.toPx()
+                    val policy = CtPrivacySwipe(
+                        viewConfiguration.touchSlop,
+                        48.dp.toPx(),
+                        viewConfiguration.longPressTimeoutMillis,
+                        !revealed && down.position.y in capsuleTop..capsuleBottom,
+                    )
                     suppressGestureSelection = false
-                    var eligible = !revealed && down.position.y in 16.dp.toPx()..72.dp.toPx()
-                    var triggered = false
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        val dx = change.position.x - down.position.x
-                        val dy = change.position.y - down.position.y
-                        val held = change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
-                        if (event.changes.any { it.id != down.id && it.pressed } ||
-                            (!held && (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop)) ||
-                            kotlin.math.abs(dy) > threshold || dx > slop) eligible = false
-                        if (eligible && held && change.pressed && dx < -slop) {
-                            suppressGestureSelection = true
-                            change.consume()
-                            if (dx <= -threshold && -dx > kotlin.math.abs(dy) && !triggered) {
-                                triggered = true
-                                revealed = true
+                    var didReveal = false
+                    var completed = false
+                    try {
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val decision = policy.update(
+                                change.position.x - down.position.x,
+                                change.position.y - down.position.y,
+                                change.uptimeMillis - down.uptimeMillis,
+                                change.pressed,
+                                event.changes.any { it.id != down.id && it.pressed },
+                            )
+                            if (decision != CtPrivacySwipe.Decision.PASS) {
+                                // COUI can commit a pending slide even after cancellation. Keep
+                                // the callback gated until its Main pass has completed.
+                                suppressGestureSelection = true
+                                event.changes.forEach { it.consume() }
+                                if (decision == CtPrivacySwipe.Decision.REVEAL) {
+                                    didReveal = true
+                                    revealed = true
+                                }
                             }
-                        }
-                        if (triggered) change.consume()
-                    } while (change.pressed)
+                            if (!change.pressed) {
+                                awaitPointerEvent(PointerEventPass.Final)
+                                completed = true
+                            }
+                        } while (change.pressed)
+                    } finally {
+                        if (didReveal && !completed) revealed = false
+                        suppressGestureSelection = false
+                    }
                 }
             }
             // Limit the gesture target to the capsule itself (not the empty side areas).
@@ -725,35 +740,37 @@ private fun CtBottomNavigation(tab: CtTab, dark: Boolean, privateSpace: Boolean,
                     defaultWindowInsetsPadding = false,
                     horizontalOutSidePadding = 0.dp,
                     expansionVisible = false,
-                    materialEffect = false,
-                    color = CtTheme.colorScheme.surfaceContainerHigh
+                    materialEffect = material != null,
+                    color = colors.surfaceContainerHigh
                 ) {
                     CtTab.entries.forEach { destination ->
                         FloatingNavigationBarItem(selected = tab == destination,
                             onClick = {
                                 if (!suppressGestureSelection) {
                                     revealed = false
-                                    onSelected(destination)
+                                    if (destination != tab) onSelected(destination)
                                 }
                             },
-                            icon = ImageVector.vectorResource(destination.icon), label = destination.label)
+                            icon = ImageVector.vectorResource(destination.icon), label = destination.label,
+                            colors = FloatingNavigationBarDefaults.itemColors(
+                                selectedColor = colors.onSurface, unselectedColor = colors.onSurfaceVariant))
                     }
                 }
             }
-            // Absolute right edge, also on tablets and RTL systems. No hidden clickable slot.
+            // The accessory follows the animated capsule edge with the same layout coordinates.
             AnimatedVisibility(visible = revealed && !privateSpace,
-                modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight).absolutePadding(right = 16.dp),
-                enter = EngineMotion.overlayEnter(reduced) + slideInHorizontally(
-                    animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), initialOffsetX = { it }),
-                exit = EngineMotion.overlayExit(reduced) + slideOutHorizontally(
-                    animationSpec = EngineMotion.decelTween(EngineMotion.DurationTab, reduced), targetOffsetX = { it })) {
+                modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterLeft).absoluteOffset(x = (left + width + accessoryGap).coerceAtMost((maxWidth - accessorySize).coerceAtLeast(0.dp))),
+                enter = EngineMotion.overlayEnter(reduced),
+                exit = EngineMotion.overlayExit(reduced)) {
                 FloatingNavigationBarAccessory(
                     onClick = { if (revealed && !privateSpace) { revealed = false; onPrivacy() } },
                     icon = ImageVector.vectorResource(R.drawable.ic_privacy_lock),
                     contentDescription = "NL隐私空间",
                     enabled = revealed && !privateSpace,
-                    materialEffect = false, color = CtTheme.colorScheme.surfaceContainerHigh)
+                    materialEffect = material != null, color = colors.surfaceContainerHigh,
+                    iconTint = colors.onSurface)
             }
+        }
         }
     }
 }

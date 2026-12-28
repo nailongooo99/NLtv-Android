@@ -64,42 +64,45 @@ internal fun CtVodPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: 
         catch (e: Exception) { error = e.message ?: "点播接口暂不可用，请切换来源" }
         finally { loading = false }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                CtPlaybackSourcePicker(tv, "选择点播源", selected, onSelect = { key ->
-                    sourceGroup = ""
-                    selected = key; category = ""; page = 1
-                }, allowEnable = true, candidates = availableSources)
+    CtPinnedPageHeader(header = {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    CtPlaybackSourcePicker(tv, "选择点播源", selected, onSelect = { key ->
+                        sourceGroup = ""
+                        selected = key; category = ""; page = 1
+                    }, allowEnable = true, candidates = availableSources)
+                }
+                TextButton(onClick = onSources) { Text("源管理") }
             }
-            TextButton(onClick = onSources) { Text("源管理") }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CtChoiceMenu("来源类型", linkedMapOf("" to "全部来源") +
+                    enabledSources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, sourceGroup) {
+                    sourceGroup = it; page = 1
+                }
+                if (categories.isNotEmpty()) {
+                    val names = categories.associate { it.id to it.name }
+                    CtChoiceMenu("影片分类", linkedMapOf("" to "全部分类") + categories.associate {
+                        it.id to (names[it.parent]?.let { parent -> "$parent · " }.orEmpty() + it.name)
+                    }, category) { category = it; page = 1 }
+                }
+                val genres = data?.genresByKey?.values.orEmpty().flatten().distinct().sorted()
+                if (genres.isNotEmpty()) CtChoiceMenu("本页题材", linkedMapOf("" to "全部题材（本页）") +
+                    genres.associateWith { it }, genre) { genre = it }
+            }
+            if (categoryUnavailable && source != null)
+                Text("当前来源未提供可用的分类目录，可继续搜索或按页浏览。", style = CtTheme.typography.bodySmall,
+                    color = CtTheme.colorScheme.onSurfaceVariant)
+            CtSearchBar(text, { text = it.take(200) }, "搜索当前来源", onSubmit = {
+                keyword = text.trim(); page = 1; retry++
+            }, onClear = { text = ""; keyword = ""; page = 1 })
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+            error?.let { CtMessage(it, error = true) { retry++ } }
+            if (sources.isEmpty() && !loading) CtMessage("暂无启用的 MacCMS 点播来源，可在源管理中启用或导入。", retry = onSources)
         }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CtChoiceMenu("来源类型", linkedMapOf("" to "全部来源") +
-                enabledSources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, sourceGroup) {
-                sourceGroup = it; page = 1
-            }
-            if (categories.isNotEmpty()) {
-                val names = categories.associate { it.id to it.name }
-                CtChoiceMenu("影片分类", linkedMapOf("" to "全部分类") + categories.associate {
-                    it.id to (names[it.parent]?.let { parent -> "$parent · " }.orEmpty() + it.name)
-                }, category) { category = it; page = 1 }
-            }
-            val genres = data?.genresByKey?.values.orEmpty().flatten().distinct().sorted()
-            if (genres.isNotEmpty()) CtChoiceMenu("本页题材", linkedMapOf("" to "全部题材（本页）") +
-                genres.associateWith { it }, genre) { genre = it }
-        }
-        if (categoryUnavailable && source != null)
-            Text("当前来源未提供可用的分类目录，可继续搜索或按页浏览。", style = CtTheme.typography.bodySmall,
-                color = CtTheme.colorScheme.onSurfaceVariant)
-        CtSearchBar(text, { text = it.take(200) }, "搜索当前来源", onSubmit = {
-            keyword = text.trim(); page = 1; retry++
-        }, onClear = { text = ""; keyword = ""; page = 1 })
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
-        error?.let { CtMessage(it, error = true) { retry++ } }
-        if (sources.isEmpty() && !loading) CtMessage("暂无启用的 MacCMS 点播来源，可在源管理中启用或导入。", retry = onSources)
-        LazyVerticalGrid(columns = GridCells.Adaptive(132.dp), modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+    }) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(132.dp), modifier = Modifier.fillMaxSize(),
+            contentPadding = shellContentPadding(horizontal = 16.dp, extraTop = 12.dp, extraBottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val rows = data?.videos.orEmpty().filter { genre.isBlank() || genre in data?.genresByKey?.get(it.key).orEmpty() }
             if (data != null && rows.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { CtMessage(if (genre.isBlank()) "此页暂无影片" else "此页没有匹配题材的影片") }

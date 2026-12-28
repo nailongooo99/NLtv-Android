@@ -14,8 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -221,14 +219,71 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
         }
     }
 
-    val pageScrollBehavior = COUIScrollBehavior()
-    Column(Modifier.fillMaxSize().nestedScroll(pageScrollBehavior.nestedScrollConnection)) {
-        CtLargePageBar(
+    val pageScrollBehavior = rememberCtNavigationScrollBehavior(reduced)
+    CtNavigationScaffold(
+        scrollBehavior = pageScrollBehavior,
+        topBar = { backdrop -> CtLargePageBar(
             title = film.title,
             scrollBehavior = pageScrollBehavior,
+            backdrop = backdrop,
             navigationIcon = { IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "返回") } }
-        )
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(CtTheme.colorScheme.background)) {
+        ) },
+        overlay = {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val wideSplit = maxWidth >= 680.dp
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !wideSplit && showFloatingCta && count > 0,
+                    enter = EngineMotion.floatingBarEnter(reduced),
+                    exit = EngineMotion.floatingBarExit(reduced),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CtControlSurface(Modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = CircleShape) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Button(
+                                    onClick = { play(resume.first, resume.second) },
+                                    modifier = Modifier.weight(1f).height(46.dp),
+                                    shape = CircleShape
+                                ) {
+                                    Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (record != null) "继续 · 第 ${resume.first + 1} 集" else "立即播放",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { tv.toggleFavorite(film) },
+                                    enabled = data != null
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_heart),
+                                        if (favorite) "取消追剧" else "收藏追剧",
+                                        tint = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurface
+                                    )
+                                }
+                                IconButton(onClick = changeSource) {
+                                    Icon(painterResource(R.drawable.ic_refresh), "切换来源")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(CtTheme.colorScheme.background)) {
             val wideSplit = maxWidth >= 680.dp
             if (wideSplit) {
                 val leftWidth = minOf(maxWidth * 0.42f, 380.dp)
@@ -238,7 +293,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                             .width(leftWidth)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 28.dp),
+                            .padding(shellContentPadding(extraBottom = 28.dp)),
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
                         heroBlock(false)
@@ -250,7 +305,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                     VerticalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 36.dp),
+                        contentPadding = shellContentPadding(extraTop = 12.dp, extraBottom = 36.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
                         if (film.source == CT_BILI_SOURCE) item(key = "bili-official") {
@@ -346,7 +401,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 110.dp),
+                    contentPadding = shellContentPadding(extraBottom = 110.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     item(key = "hero") { heroBlock(true) }
@@ -405,6 +460,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                             Column(
                                 Modifier
                                     .fillMaxWidth()
+                                    .padding(if (episodesStuck) shellTopPadding() else PaddingValues(0.dp))
                                     .background(CtTheme.colorScheme.background.copy(alpha = if (episodesStuck) 0.95f else 0f))
                                     .padding(top = 0.dp, start = CtDimens.Page, end = CtDimens.Page, bottom = if (episodesStuck) 8.dp else 0.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -457,55 +513,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
                 }
             }
 
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !wideSplit && showFloatingCta && count > 0,
-                enter = EngineMotion.floatingBarEnter(reduced),
-                exit = EngineMotion.floatingBarExit(reduced),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CtControlSurface(Modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = CircleShape) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = { play(resume.first, resume.second) },
-                                modifier = Modifier.weight(1f).height(46.dp),
-                                shape = CircleShape
-                            ) {
-                                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (record != null) "继续 · 第 ${resume.first + 1} 集" else "立即播放",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            IconButton(
-                                onClick = { tv.toggleFavorite(film) },
-                                enabled = data != null
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_heart),
-                                    if (favorite) "取消追剧" else "收藏追剧",
-                                    tint = if (favorite) CtTheme.colorScheme.primary else CtTheme.colorScheme.onSurface
-                                )
-                            }
-                            IconButton(onClick = changeSource) {
-                                Icon(painterResource(R.drawable.ic_refresh), "切换来源")
-                            }
-                        }
-                    }
-                }
-            }
+
         }
     }
     if (showAll && count > 0) CtEpisodeSheet(

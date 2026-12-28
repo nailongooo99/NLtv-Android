@@ -90,27 +90,28 @@ internal fun CtDiscoverPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSour
     var tag by rememberSaveable { mutableStateOf("热门") }
     var bangumi by rememberSaveable { mutableStateOf("today") }
     val dataKey = "$section|$chart|$type|$tag|$bangumi"
-    val shell = LocalShellPadding.current
-    Column(Modifier.fillMaxSize().padding(top = shell.calculateTopPadding())) {
-        CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
+    CtPinnedPageHeader(
+        header = {
+            CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
+            when (section) {
+                "热榜" -> CtChipStrip(ctHotLists, chart, change = { chart = it })
+                "豆瓣" -> CtChipStrip(ctDoubanTypes, type, change = { type = it }, trailing = {
+                    CtChoiceMenu("选择标签", ctDoubanTags, tag) { tag = it }
+                })
+                "番剧" -> CtChipStrip(ctBangumiFilters, bangumi, change = { bangumi = it })
+            }
+        },
+    ) {
         if (section == "点播分类") {
             CtVodPage(tv, open, onSources)
-            return@Column
-        }
-        when (section) {
-            "热榜" -> CtChipStrip(ctHotLists, chart, change = { chart = it })
-            "豆瓣" -> CtChipStrip(ctDoubanTypes, type, change = { type = it }, trailing = {
-                CtChoiceMenu("选择标签", ctDoubanTags, tag) { tag = it }
-            })
-            "番剧" -> CtChipStrip(ctBangumiFilters, bangumi, change = { bangumi = it })
-        }
-        val reduced = LocalReducedMotion.current
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        } else {
+            val reduced = LocalReducedMotion.current
             AnimatedContent(
                 targetState = dataKey,
                 transitionSpec = {
                     EngineMotion.tabTransition(direction = 1, reduced = reduced)
                 },
+                modifier = Modifier.fillMaxSize(),
                 label = "ct-discover-section"
             ) { keyTarget ->
                 val activeSection = keyTarget.substringBefore('|')
@@ -166,35 +167,29 @@ private fun CtDiscoverResults(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = ctPosterColumns(maxWidth)
         val cells = GridCells.Fixed(columns)
-        Column(Modifier.fillMaxSize()) {
-            if (busy && rows.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
-            error?.let {
-                Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 8.dp)) { CtMessage(it, error = true) { reload() } }
+        // Do not clamp a restored populated-grid position against the temporary skeletons.
+        val gridState = if (rows.isEmpty() && busy) rememberLazyGridState() else rememberLazyGridState()
+        LazyVerticalGrid(
+            cells,
+            state = gridState,
+            contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 14.dp, extraBottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            if (busy && rows.isNotEmpty()) item(key = "loading-more", span = { GridItemSpan(maxLineSpan) }) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            error?.let { message ->
+                item(key = "request-error", span = { GridItemSpan(maxLineSpan) }) {
+                    CtMessage(message, error = true) { reload() }
+                }
             }
             when {
-                rows.isEmpty() && busy -> LazyVerticalGrid(
-                    cells,
-                    contentPadding = PaddingValues(
-                        start = CtDimens.Page, end = CtDimens.Page,
-                        top = 14.dp, bottom = LocalShellPadding.current.calculateBottomPadding() + 20.dp
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    items(columns * 2) { CtPosterSkeleton(Modifier.fillMaxWidth()) }
-                }
-                rows.isEmpty() && error == null -> Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 14.dp)) {
+                rows.isEmpty() && busy -> items(columns * 2) { CtPosterSkeleton(Modifier.fillMaxWidth()) }
+                rows.isEmpty() && error == null -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     CtEmptyState(R.drawable.ic_explore, "暂无内容", "当前分区暂无可展示影片，可尝试刷新或切换其他分类。", actionLabel = "刷新") { reload() }
                 }
-                else -> LazyVerticalGrid(
-                    cells,
-                    contentPadding = PaddingValues(
-                        start = CtDimens.Page, end = CtDimens.Page,
-                        top = 14.dp, bottom = LocalShellPadding.current.calculateBottomPadding() + 20.dp
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
+                else -> {
                     itemsIndexed(
                         rows.distinctBy { it.value("id") + it.value("title") },
                         key = { _, item -> item.value("id") + item.value("title") }

@@ -50,14 +50,14 @@ jobs:
           sdkmanager 'build-tools;36.0.0' 'platforms;android-37.2'
           test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
 
-      - name: Build unsigned Release with R8 Full
+      - name: Test Debug and build unsigned Release with R8 Full
         shell: bash
         run: |
           set -euo pipefail
           # Release explicitly has no signing config; R8 full mode is the AGP default.
           # GitHub web uploads/ZIP extraction can discard the executable bit.
           # Bash can read the wrapper without requiring chmod or Git file-mode changes.
-          bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+          bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 
       - name: Verify and prepare unsigned APK
         shell: bash

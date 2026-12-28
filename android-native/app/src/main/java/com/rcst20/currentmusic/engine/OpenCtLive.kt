@@ -205,8 +205,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
         }
     }
     val filtered = channels.filter { (group.isEmpty() || it.group == group) && (query.isBlank() || it.name.contains(query, true)) }
-    val shell = LocalShellPadding.current
-    Column(Modifier.fillMaxSize().padding(top = shell.calculateTopPadding())) {
+    CtPinnedPageHeader(header = {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -287,12 +286,10 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
                 ) { Text(if (src.optBoolean("preset")) "隐藏预设" else "删除此源") }
             }
         }
+    }) {
         LazyColumn(
-            Modifier.weight(1f),
-            contentPadding = PaddingValues(
-                start = CtDimens.Page, end = CtDimens.Page,
-                top = 8.dp, bottom = shell.calculateBottomPadding() + 20.dp
-            ),
+            Modifier.fillMaxSize(),
+            contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 8.dp, extraBottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(filtered, key = { it.group + "|" + it.name + "|" + it.url }) { channel ->

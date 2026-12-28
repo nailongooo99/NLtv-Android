@@ -48,6 +48,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // COUI 2.3.0 is scoped to the floating navigation and Large page top bars.
     implementation("io.github.suqi8.coui.kmp:coui-ui:2.3.0")
+    implementation("io.github.suqi8.coui.kmp:coui-blur-android:2.3.0")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.ui:ui")
