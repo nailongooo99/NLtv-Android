@@ -44,11 +44,38 @@ internal object CtPrivacySession {
     val state = mutable.asStateFlow()
     @Volatile private var foreground = false
     fun foreground(value: Boolean) { foreground = value }
-    fun grantPrivate() { if (foreground) mutable.update { it.copy(open = true) } }
+    var onPrivateOpen: (() -> Unit)? = null
+    var onPrivateClose: (() -> Unit)? = null
+    @Volatile var sessionId = 0L
+        private set
+    fun grantPrivate(): Boolean {
+        if (!foreground) return false
+        if (mutable.value.open) return true
+        if (runCatching { onPrivateOpen?.invoke() }.isFailure) return false
+        sessionId++
+        mutable.update { it.copy(open = true) }
+        return true
+    }
     fun relaxFilter() { if (foreground) mutable.update { it.copy(filterRelaxed = true) } }
     fun enableFilter() { mutable.update { it.copy(filterRelaxed = false) } }
-    fun closePrivate() { mutable.update { it.copy(open = false) } }
-    fun closeAll() { mutable.value = CtPrivacyGrant() }
+    fun closePrivate() {
+        val wasOpen = mutable.value.open
+        mutable.update { it.copy(open = false) }
+        if (wasOpen) {
+            sessionId++
+            // The persisted recovery marker remains if cleanup cannot complete.
+            runCatching { onPrivateClose?.invoke() }
+        }
+    }
+    fun closeAll() {
+        val wasOpen = mutable.value.open
+        mutable.value = CtPrivacyGrant()
+        if (wasOpen) {
+            sessionId++
+            // The persisted recovery marker remains if cleanup cannot complete.
+            runCatching { onPrivateClose?.invoke() }
+        }
+    }
 }
 
 internal object CtPrivacyAuthorization {

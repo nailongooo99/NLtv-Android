@@ -60,7 +60,34 @@ internal class OpenCtStore(private val context: Context, private val owner: Long
         return true
     }
     fun setting(key: String, default: Boolean): Boolean = prefs.getBoolean(key, default)
-    fun setSetting(key: String, value: Boolean) { prefs.edit().putBoolean(key, value).apply() }
+    fun setSetting(key: String, value: Boolean) {
+        val editor = prefs.edit().putBoolean(key, value)
+        if (key in setOf("clearWatchOnExit", "clearSearchOnExit")) check(editor.commit()) else editor.apply()
+    }
+    fun columns(page: String): Int = CtReleaseRules.columns(prefs.getInt("posterColumns:$page", 3))
+    fun setColumns(page: String, count: Int) {
+        prefs.edit().putInt("posterColumns:$page", CtReleaseRules.columns(count)).apply()
+    }
+    fun sourceRoute(key: String): String = prefs.getString("sourceRoute:$key", "").orEmpty()
+    fun setSourceRoute(key: String, route: String) {
+        prefs.edit().putString("sourceRoute:$key", route).apply()
+    }
+    // Mark an unlocked session synchronously: after process death the next launch cleans it.
+    fun markPrivateOpen() {
+        check(owner == NLTV_PRIVATE_OWNER)
+        check(prefs.edit().putBoolean("privateSessionPending", true).commit())
+    }
+    fun finishPrivateSession() {
+        check(owner == NLTV_PRIVATE_OWNER)
+        if (!prefs.getBoolean("privateSessionPending", false)) return
+        if (setting("clearWatchOnExit", false)) {
+            state.put("watch", JSONObject()); state.remove("__meta:watch")
+        }
+        if (setting("clearSearchOnExit", false)) state.put("searchHistory", JSONArray())
+        // Single transaction includes the cleanup and removal of the recovery marker.
+        check(prefs.edit().putString("state", state.toString())
+            .remove("privateSessionPending").commit())
+    }
     fun put(kind: String, key: String, data: JSONObject?) {
         require(kind in MAPS)
         val values = state.optJSONObject(kind) ?: JSONObject()

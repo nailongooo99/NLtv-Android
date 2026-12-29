@@ -57,14 +57,16 @@ internal fun CtCatalogDetailPage(
         finally { loading = false }
     }
     val state by tv.state.collectAsStateWithLifecycle()
-    var sourceSort by remember(seed.key) { mutableStateOf("default") }
     val enabledRows = rows.filter { ctSameWork(subject, it) && tv.playbackSource(it.source) && tv.visibleVideo(it) }
         .distinctBy { it.key }.sortedByDescending { ctQualityRank(it.videoQuality) }
-    LaunchedEffect(enabledRows.map { it.source }.distinct()) {
-        tv.testSources(state.sources.filter { source -> enabledRows.any { it.source == source.value("key") } }, force = false)
+    LaunchedEffect(enabledRows.map { it.source }.distinct(), state.networkEpoch) {
+        while (true) {
+            tv.testSources(state.sources.filter { source -> enabledRows.any { it.source == source.value("key") } }, force = true)
+            kotlinx.coroutines.delay(30_000)
+        }
     }
     val measured = enabledRows.filter { state.sourceLatencyMs.containsKey(it.source) && !tv.quarantined(it.source) }
-    val available = if (sourceSort == "latency") measured.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else measured
+    val available = measured.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE }
     val testingSources = enabledRows.any { state.sourceHealth[it.source] in listOf(null, "等待检测", "检测中") }
     val select: (CtVideo) -> Unit = { video ->
         showSources = false
@@ -212,7 +214,7 @@ internal fun CtCatalogDetailPage(
                                 }
                                 if (loading || testingSources) LinearProgressIndicator(Modifier.fillMaxWidth())
                                 Text("选择来源后查看选集并播放。", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
-                                CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
+                                Text("实时测速 · 延迟从低到高", style = CtTheme.typography.labelMedium)
                             }
                         }
                         error?.let { message ->
@@ -269,7 +271,7 @@ internal fun CtCatalogDetailPage(
                             }
                             if (loading || testingSources) LinearProgressIndicator(Modifier.fillMaxWidth())
                             Text("选择来源后查看选集并播放", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
-                                CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
+                                Text("实时测速 · 延迟从低到高", style = CtTheme.typography.labelMedium)
                             if (sourcesStuck) HorizontalDivider(color = CtTheme.colorScheme.outlineVariant.copy(alpha = .24f))
                         }
                     }

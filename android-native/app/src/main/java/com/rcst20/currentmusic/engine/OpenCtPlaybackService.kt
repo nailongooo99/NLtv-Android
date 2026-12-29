@@ -26,6 +26,7 @@ open class OpenCtPlaybackService : MediaSessionService() {
     private var lastPosition = 0L
     private var lastDuration = 0L
     private var savedCheckpoint: String? = null
+    private var privateSessionId: Long = -1L
 
     override fun onCreate() {
         super.onCreate()
@@ -37,6 +38,7 @@ open class OpenCtPlaybackService : MediaSessionService() {
             .build())
         val app = application as EngineApplication
         tv = engineModel(app, privateSpace)
+        privateSessionId = CtPrivacySession.sessionId
         val http = DefaultHttpDataSource.Factory().setUserAgent("OpenCT/1 Android")
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(25_000).setAllowCrossProtocolRedirects(false)
         val biliMediaHttp = DefaultHttpDataSource.Factory().setUserAgent(CT_BILI_WEB_UA)
@@ -74,6 +76,13 @@ open class OpenCtPlaybackService : MediaSessionService() {
         val launchIntent = Intent(this, OpenCtPlayerActivity::class.java).putExtra("owner", tv.state.value.owner)
         val launch = PendingIntent.getActivity(this, if (privateSpace) 32 else 31, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaSession.Builder(this, player).setId(if (privateSpace) "openct.private.video" else "openct.video").setSessionActivity(launch).build()
+        scope.launch {
+            app.versionUpdate.gate.collect { gate ->
+                if (gate !is CtVersionGate.Current) {
+                    checkpoint(); player.stop(); player.clearMediaItems(); stopSelf()
+                }
+            }
+        }
         if (privateSpace) scope.launch {
             CtPrivacySession.state.collect { grant ->
                 if (!grant.open) {
@@ -131,6 +140,8 @@ open class OpenCtPlaybackService : MediaSessionService() {
         saveLast()
     }
     private fun saveLast() {
+        if (privateSpace && !CtReleaseRules.privateCheckpointAllowed(tv.setting("clearWatchOnExit", false),
+            CtPrivacySession.state.value.open, privateSessionId, CtPrivacySession.sessionId)) return
         val extras = lastItem?.mediaMetadata?.extras ?: return
         if (extras.getLong("owner") != tv.state.value.owner) return
         val video = runCatching { CtVideo.parse(JSONObject(extras.getString("video").orEmpty())) }.getOrNull() ?: return
@@ -143,7 +154,8 @@ open class OpenCtPlaybackService : MediaSessionService() {
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         session.takeIf {
-            if (privateSpace) CtPrivacySession.state.value.open && controllerInfo.uid == android.os.Process.myUid()
+            if (!(application as EngineApplication).versionUpdate.allowed) false
+            else if (privateSpace) CtPrivacySession.state.value.open && controllerInfo.uid == android.os.Process.myUid()
             else controllerInfo.uid == android.os.Process.myUid() || controllerInfo.isTrusted
         }
     override fun onTaskRemoved(rootIntent: Intent?) {

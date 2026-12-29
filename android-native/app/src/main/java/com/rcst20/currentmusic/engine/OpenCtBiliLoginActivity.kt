@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 class OpenCtBiliLoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!(application as EngineApplication).versionUpdate.allowed) { finish(); return }
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val owner = intent.getLongExtra("owner", 0L)

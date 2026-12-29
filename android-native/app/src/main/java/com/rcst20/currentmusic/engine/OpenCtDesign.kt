@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -280,13 +281,15 @@ internal fun CtPosterCard(
                     else scheme.secondaryContainer to scheme.onSecondaryContainer
                 Surface(
                     color = badgeBg, contentColor = badgeFg, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                    modifier = Modifier.align(Alignment.TopStart).padding(7.dp)
+                    modifier = Modifier.align(Alignment.TopStart).padding(3.dp)
                 ) {
                     Text(
                         it,
                         style = CtTheme.typography.labelSmall,
                         fontWeight = if (rank != null && rank <= 3) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp)
+                            .then(if (LocalReducedMotion.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)),
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -296,52 +299,59 @@ internal fun CtPosterCard(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .62f))))
                 )
-                LinearProgressIndicator(
+                androidx.compose.material3.LinearProgressIndicator(
                     progress = { (progress.optDouble("position") / progress.optDouble("duration")).toFloat().coerceIn(0f, 1f) },
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
                     color = CtTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = .22f)
                 )
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 video.title,
                 style = CtTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis
+                modifier = Modifier.fillMaxWidth().then(if (LocalReducedMotion.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)),
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
             )
             if (sourceCount != null) Text(
                 if (sourceCount > 1) "$sourceCount 个来源" else ctSourceLabel(video.sourceName),
-                style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.primary
+                style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().then(if (LocalReducedMotion.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)),
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
             )
-            CtRatingBadge(video)
-            if (showQualities) CtMediaBadges(video.videoQuality, video.audioQuality)
+            CtRatingBadge(video, compact = true)
+            if (showQualities) CtMediaBadges(video.videoQuality, video.audioQuality, compact = true)
             if (meta.isNotBlank()) Text(
                 meta,
                 style = CtTheme.typography.labelSmall,
                 color = CtTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
+                modifier = Modifier.fillMaxWidth().then(if (LocalReducedMotion.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)),
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
 /** Ratings retain their provenance; a generic source score is never renamed to Douban. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun CtRatingBadge(video: CtVideo) {
+internal fun CtRatingBadge(video: CtVideo, compact: Boolean = false) {
     if (ctRatingValue(video.rating).isBlank()) return
     val dark = CtTheme.colorScheme.background.luminance() < .5f
     Text(
         "★ ${video.ratingSource} ${video.rating}",
         style = CtTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
-        color = ctRatingColor(dark)
+        color = ctRatingColor(dark),
+        modifier = if (compact) Modifier.fillMaxWidth().then(if (LocalReducedMotion.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)) else Modifier,
+        maxLines = if (compact) 1 else Int.MAX_VALUE, softWrap = !compact, overflow = TextOverflow.Ellipsis
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-internal fun CtMediaBadges(video: String, audio: String, actual: Boolean = false) {
+internal fun CtMediaBadges(video: String, audio: String, actual: Boolean = false, compact: Boolean = false) {
     val labels = listOfNotNull(
         ctKnownLabel(video).takeIf(String::isNotBlank)?.let { "${if (actual) "画质" else "片源画质"} $it" },
         ctKnownLabel(audio).takeIf(String::isNotBlank)?.let { "音频 $it" }
@@ -354,8 +364,10 @@ internal fun CtMediaBadges(video: String, audio: String, actual: Boolean = false
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    label, style = CtTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    label, style = CtTheme.typography.labelSmall, maxLines = if (compact) 1 else 2,
+                    softWrap = !compact, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = if (compact) 3.dp else 8.dp, vertical = 4.dp)
+                        .then(if (compact && !LocalReducedMotion.current) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
                 )
             }
         }

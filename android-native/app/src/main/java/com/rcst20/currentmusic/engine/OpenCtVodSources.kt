@@ -98,11 +98,13 @@ internal object CtVodSources {
                 if (id in output) {
                     // An adult classification from any duplicate must not be lost.
                     if (adult) output[id]?.put("isAdult", true)?.put("defaultEnabled", false)?.put("contentGroup", "成人内容")
+                    if (row.optBoolean("requiresVpn")) output[id]?.put("requiresVpn", true)
                     continue
                 }
                 output[id] = json("key" to id, "name" to "$name · ${url.host}", "url" to url.toString(),
                     "localVod" to true, "custom" to true, "isAdult" to adult,
-                    "defaultEnabled" to !adult, "contentGroup" to if (adult) "成人内容" else "综合影视")
+                    "defaultEnabled" to !adult, "requiresVpn" to row.optBoolean("requiresVpn"),
+                    "contentGroup" to if (adult) "成人内容" else "综合影视")
                 require(output.size <= MAX_SOURCES) { "单次最多导入 $MAX_SOURCES 个有效源" }
             }
         }

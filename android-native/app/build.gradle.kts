@@ -13,8 +13,8 @@ android {
         applicationId = "com.rcst20.currentmusic.engine"
         minSdk = 33
         targetSdk = 36
-        versionCode = 63
-        versionName = "0.8.12"
+        versionCode = 64
+        versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

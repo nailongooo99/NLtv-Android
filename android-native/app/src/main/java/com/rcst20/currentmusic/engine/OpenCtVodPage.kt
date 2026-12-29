@@ -17,7 +17,7 @@ import kotlinx.coroutines.CancellationException
 /** Browse one endpoint at a time, independent of the existing Discover and global search pages. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ctVodPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit): CtPageSlots {
+internal fun ctVodPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit, columnPage: String = "vod"): CtPageSlots {
     val state by tv.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf("") }
     var sourceGroup by rememberSaveable { mutableStateOf("") }
@@ -33,7 +33,12 @@ internal fun ctVodPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSour
     var data by remember { mutableStateOf<CtVodPageData?>(null) }
     val adultFilter = tv.setting("filterAdult", false)
     val availableSources = state.sources.filter { it.optBoolean("localVod") }
-    val enabledSources = availableSources.filter(tv::effectiveSource)
+    val eligibleSources = availableSources.filter(tv::effectiveSource)
+    LaunchedEffect(eligibleSources.map { it.value("key") }, state.networkEpoch) {
+        tv.testSources(eligibleSources, force = false)
+    }
+    val enabledSources = eligibleSources.filter { it.value("key") in state.sourceLatencyMs }
+        .sortedBy { state.sourceLatencyMs[it.value("key")] }
     val sources = enabledSources.filter { sourceGroup.isBlank() || ctSourceGroup(it) == sourceGroup }
     var genre by remember(selected, keyword, page, category) { mutableStateOf("") }
     val source = sources.firstOrNull { it.value("key") == selected }
@@ -98,11 +103,14 @@ internal fun ctVodPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSour
             }, onClear = { text = ""; keyword = ""; page = 1 })
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             error?.let { CtMessage(it, error = true) { retry++ } }
-            if (sources.isEmpty() && !loading) CtMessage("暂无启用的 MacCMS 点播来源，可在源管理中启用或导入。", retry = onSources)
+            if (sources.isEmpty() && !loading) {
+                val checking = eligibleSources.any { state.sourceHealth[it.value("key")] in listOf(null, "等待检测", "检测中") }
+                CtMessage(if (checking) "正在检测可用点播源…" else "暂无连接成功的点播源，可调整网络线路或启用其他来源。", retry = onSources)
+            }
         }
     }, body = {
-        LazyVerticalGrid(columns = GridCells.Adaptive(132.dp), modifier = Modifier.fillMaxSize(),
-            contentPadding = shellContentPadding(horizontal = 16.dp, extraTop = 12.dp, extraBottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        LazyVerticalGrid(columns = GridCells.Fixed(tv.columns(columnPage)), modifier = Modifier.fillMaxSize(),
+            contentPadding = shellContentPadding(horizontal = 16.dp, extraTop = 12.dp, extraBottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(CtReleaseRules.posterGap(tv.columns(columnPage)).dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val rows = data?.videos.orEmpty().filter { genre.isBlank() || genre in data?.genresByKey?.get(it.key).orEmpty() }
             if (data != null && rows.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { CtMessage(if (genre.isBlank()) "此页暂无影片" else "此页没有匹配题材的影片") }

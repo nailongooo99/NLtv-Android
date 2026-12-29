@@ -28,6 +28,7 @@ internal data class CtState(
     val biliNotice: String? = null, val sourceHealth: Map<String, String> = emptyMap(),
     val timings: Map<String, CtSourceTiming> = emptyMap(),
     val sourceLatencyMs: Map<String, Long> = emptyMap(),
+    val networkEpoch: Long = 0, val vpnActive: Boolean = false,
     val biliLocalConnected: Boolean = false, val biliLocalName: String = "",
     val biliLocalVip: Boolean = false, val biliLocalVipLabel: String = ""
 )
@@ -143,6 +144,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
         }
         throw IOException("请先绑定本机 B 站账号，或使用官方页面观看")
     }
+    private val network = (app as EngineApplication).sourceNetwork
     private val owner = if (privateSpace) NLTV_PRIVATE_OWNER else NLTV_LOCAL_OWNER
     private val _state = MutableStateFlow(CtState(owner = owner))
     val state = _state.asStateFlow()
@@ -189,6 +191,21 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     }
     fun pauseVideo() { videoPause?.invoke() }
     init {
+        _state.update { it.copy(vpnActive = network.state.value.vpn) }
+        viewModelScope.launch {
+            var prior = network.state.value
+            network.state.collect { current ->
+                if (current != prior) {
+                    prior = current
+                    // Cancel old-network probes; their latency and success are not reusable.
+                    healthJob?.cancelAndJoin(); healthJob = null
+                    probeQueue.clear(); probing.clear(); probeAt.clear(); misses.clear(); quarantine.clear()
+                    sourceSelectionChanged()
+                    _state.update { it.copy(networkEpoch = it.networkEpoch + 1, vpnActive = current.vpn,
+                        sourceHealth = emptyMap(), sourceLatencyMs = emptyMap()) }
+                }
+            }
+        }
         if (!privateSpace) {
             biliAccountStore = OpenCtBiliAccountStore(app, owner)
             reloadLocalBiliAccountFromVault()
@@ -208,6 +225,20 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
             }
         }
     }
+    fun columns(page: String): Int = store?.columns(page) ?: 3
+    fun setColumns(page: String, count: Int) { store?.setColumns(page, count); changed() }
+    fun privateOpened() {
+        if (privateSpace) {
+            store?.finishPrivateSession()
+            store?.markPrivateOpen()
+        }
+    }
+    fun privateClosed() {
+        if (!privateSpace) return
+        // Close grant first; late Media3 checkpoints cannot restore wiped history.
+        try { videoStop?.invoke() }
+        finally { store?.finishPrivateSession(); changed() }
+    }
     fun changed() { _state.update { it.copy(revision = it.revision + 1) } }
     fun message(value: String?) { _state.update { it.copy(message = value) } }
     fun setting(name: String, default: Boolean): Boolean =
@@ -219,7 +250,8 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
             if (value && !privateSpace) CtPrivacySession.enableFilter()
             return
         }
-        store?.setSetting(name, value)
+        try { store?.setSetting(name, value) }
+        catch (_: Exception) { message("无法保存设置，请检查设备存储"); return }
         if (name == "autoplayNext") videoAutoplay?.invoke(value)
         changed()
     }
@@ -248,7 +280,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
         changed()
     }
     fun remove(kind: String, key: String) { store?.put(kind, key, null); changed() }
-    fun clear(kind: String) { store?.clear(kind); changed() }
+    fun clear(kind: String) { if (kind == "searchHistory") clearSearchHistory() else { store?.clear(kind); changed() } }
     fun adMarks(video: CtVideo, index: Int): List<JSONObject> = store?.map("adMarks").orEmpty()
         .filter { it.value("sourceKey") == video.source && it.value("vodId") == video.id && it.optInt("index") == index }
         .sortedBy { it.optLong("startMs") }
@@ -264,7 +296,8 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     }
     fun removeAdMark(key: String) { if (key.isNotBlank()) remove("adMarks", key) }
     fun record(video: CtVideo, index: Int, position: Long, duration: Long) {
-        if (video.source == "__live__" || position < 0 || (!privateSpace && !visibleVideo(video))) return
+        if (video.source == "__live__" || position < 0 || (!privateSpace && !visibleVideo(video)) ||
+            (privateSpace && !CtPrivacySession.state.value.open && setting("clearWatchOnExit", false))) return
         store?.put("watch", video.key, restoreSubject(video).toJson().put("index", index)
             .put("position", position / 1000).put("duration", duration.coerceAtLeast(0) / 1000))
         changed()
@@ -304,6 +337,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
                     .put("name", old.value("name").ifBlank { bundled.value("name") })
                     .put("defaultEnabled", old.optBoolean("defaultEnabled", true) && !bundled.optBoolean("isAdult") && !old.optBoolean("isAdult"))
                     .put("isAdult", bundled.optBoolean("isAdult") || old.optBoolean("isAdult"))
+                    .put("requiresVpn", bundled.optBoolean("requiresVpn") || old.optBoolean("requiresVpn"))
             } ?: old
         }
         val known = remote.mapNotNull { CtVodSources.canonical(it.value("url")) }.toSet()
@@ -347,7 +381,39 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     fun enabled(source: JSONObject): Boolean =
         inSpace(source) && (store?.sourceSelection() ?: CtSourceSelection()).isEnabled(source)
 
-    internal fun effectiveSource(source: JSONObject): Boolean = (!privateSpace || CtPrivacySession.state.value.open) && enabled(source) &&
+    fun sourceRoute(source: JSONObject): String =
+        store?.sourceRoute(source.value("key"))?.takeIf { it in CtRoutePolicy.options }
+            ?: if (source.optBoolean("requiresVpn")) "vpn" else "auto"
+    fun routeAllowed(source: JSONObject): Boolean = CtRoutePolicy.allowed(sourceRoute(source), network.state.value.vpn)
+    fun routeLabel(key: String): String {
+        val snapshot = state.value
+        val source = snapshot.sources.firstOrNull { it.value("key") == key } ?: return "自动检测"
+        return when (sourceRoute(source)) {
+            "vpn" -> "需要 VPN"
+            "direct" -> "无需 VPN"
+            else -> if (key !in snapshot.sourceLatencyMs) "自动检测"
+                else if (snapshot.vpnActive) "VPN 下可用"
+                else "无 VPN 实测可用"
+        }
+    }
+    fun setSourceRoute(key: String, route: String) {
+        if ((privateSpace && !CtPrivacySession.state.value.open) || route !in CtRoutePolicy.options) return
+        store?.setSourceRoute(key, route)
+        probeAt.remove(key)
+        _state.update { it.copy(sourceHealth = it.sourceHealth - key, sourceLatencyMs = it.sourceLatencyMs - key) }
+        sourceSelectionChanged()
+    }
+    // Successful local requests prove reachability on the current path; server-only search
+    // success is not proof of local access. Unknown routes are tested, not guessed from domains.
+    fun verifiedSearchSource(key: String): Boolean {
+        if (!playbackSource(key)) return false
+        val snapshot = state.value
+        if (snapshot.vpnActive || key == CT_BILI_SOURCE) return true
+        val source = snapshot.sources.firstOrNull { it.value("key") == key } ?: return false
+        return key in snapshot.sourceLatencyMs ||
+            (source.optBoolean("localVod") && snapshot.timings[key]?.ok == true)
+    }
+    internal fun effectiveSource(source: JSONObject): Boolean = (!privateSpace || CtPrivacySession.state.value.open) && enabled(source) && routeAllowed(source) &&
         !(setting("filterAdult", false) && (source.optBoolean("isAdult") || source.value("key") == CT_BILI_SOURCE))
 
     fun quarantined(key: String) = (quarantine[key] ?: 0L) > System.currentTimeMillis()
@@ -677,7 +743,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     /**
      * Monotonic elapsed time for a real, parsed HTTP(S) API request.
      * HTTP-only catalogs are measured through the existing HTTPS proxy and labeled as such.
-     * Remote directory-only sources are never assigned invented millisecond values.
+     * Bilibili measures its real directory request, not media-CDN latency; unsupported endpoints have no value.
      */
     fun testSources(sources: List<JSONObject>, force: Boolean = true) {
         if (privateSpace && !CtPrivacySession.state.value.open) return
@@ -685,14 +751,13 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
         val current = _state.value.sources.associateBy { it.value("key") }
         val queued = sources.mapNotNull { current[it.value("key")] }.filter { source ->
             val key = source.value("key")
-            inSpace(source) && key !in probing && key !in probeQueue &&
+            inSpace(source) && routeAllowed(source) && key !in probing && key !in probeQueue &&
                 (force || now - (probeAt[key] ?: -300_001L) >= 300_000L)
         }
         queued.forEach { probeQueue[it.value("key")] = it }
         if (queued.isNotEmpty()) _state.update { state ->
             val keys = queued.map { it.value("key") }.toSet()
-            state.copy(sourceHealth = state.sourceHealth + keys.associateWith { "等待检测" },
-                sourceLatencyMs = state.sourceLatencyMs - keys)
+            state.copy(sourceHealth = state.sourceHealth + keys.filterNot { it in state.sourceLatencyMs }.associateWith { "等待检测" })
         }
         if (healthJob?.isActive == true || probeQueue.isEmpty()) return
         healthJob = viewModelScope.launch {
@@ -701,11 +766,18 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
                     val group = probeQueue.entries.take(6).map { it.key to it.value }
                     group.forEach { (key, _) -> probeQueue.remove(key); probing.add(key) }
                     group.map { (key, source) -> async {
-                        _state.update { it.copy(sourceHealth = it.sourceHealth + (key to "检测中")) }
+                        _state.update { if (key in it.sourceLatencyMs) it else it.copy(sourceHealth = it.sourceHealth + (key to "检测中")) }
                         var elapsed: Long? = null
                         val text = try {
                             val endpoint = CtVodSources.endpoint(source.value("url"))
-                            if (endpoint == null) "不支持接口直测"
+                            if (key == CT_BILI_SOURCE) {
+                                val start = android.os.SystemClock.elapsedRealtime()
+                                check(withTimeout(15_000) { bili.capabilities().optBoolean("catalog", false) })
+                                val duration = (android.os.SystemClock.elapsedRealtime() - start).coerceAtLeast(0L)
+                                elapsed = duration
+                                quarantine.remove(key); misses.remove(key)
+                                "目录 · $duration ms"
+                            } else if (endpoint == null) "不支持接口直测"
                             else {
                                 val start = android.os.SystemClock.elapsedRealtime()
                                 withTimeout(15_000) { vod.test(source) }
@@ -719,7 +791,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
                         catch (_: Exception) { "检测失败" }
                         finally { probing.remove(key) }
                         probeAt[key] = android.os.SystemClock.elapsedRealtime()
-                        if (!privateSpace || CtPrivacySession.state.value.open) _state.update { state ->
+                        if ((!privateSpace || CtPrivacySession.state.value.open) && routeAllowed(source)) _state.update { state ->
                             state.copy(sourceHealth = state.sourceHealth + (key to text),
                                 sourceLatencyMs = elapsed?.let { state.sourceLatencyMs + (key to it) }
                                     ?: (state.sourceLatencyMs - key))

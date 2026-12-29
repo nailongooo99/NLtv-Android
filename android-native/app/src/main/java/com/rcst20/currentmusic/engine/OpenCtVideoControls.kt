@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -280,14 +281,15 @@ private fun CtPlaybackTransport(player: Player?, isLive: Boolean, onInteraction:
     val canSeek = !isLive && duration > 0 && player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {
+        androidx.compose.material3.FilledIconButton(onClick = {
             onInteraction()
             player?.let { if (playing) it.pause() else {
                 if (it.playbackState == Player.STATE_ENDED && it.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) it.seekTo(0L)
                 it.play()
             } }
-        }, enabled = ready, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-            if (playing) Text("暂停") else Text("播放")
+        }, enabled = ready, modifier = Modifier.size(48.dp)) {
+            Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                if (playing) "暂停" else "播放", Modifier.size(26.dp))
         }
         if (canSeek) {
             val total = duration
@@ -327,15 +329,20 @@ private fun CtPlaybackSpeedButton(player: Player?) {
     }
     val enabled = player?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == true
     TextButton(onClick = { show = true }, enabled = enabled) { Text("${speed}×") }
-    if (show) CtModalSheet(onDismissRequest = { show = false }) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("播放速度", style = CtTheme.typography.titleLarge)
-            listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f, 3f).forEach { value ->
-                CtRadioOptionRow("${value}×", selected = speed == value, onClick = {
-                    if (player?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == true) player.setPlaybackSpeed(value)
-                    show = false
-                })
+    if (show) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { show = false },
+        title = { Text("播放速度") },
+        text = {
+            FlowRow(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = 4) {
+                listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f, 3f).forEach { value ->
+                    FilterChip(selected = speed == value, onClick = {
+                        if (player?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == true) player.setPlaybackSpeed(value)
+                        show = false
+                    }, label = { Text("${value}×", maxLines = 1) })
+                }
             }
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = { show = false }) { Text("取消") } }
+    )
 }

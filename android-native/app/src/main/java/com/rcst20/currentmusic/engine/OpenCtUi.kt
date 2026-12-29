@@ -415,14 +415,9 @@ private fun CtHomePage(
                     CtSectionHeader("继续观看", Modifier.padding(horizontal = CtDimens.Page)) {
                         TextButton(onClick = history) { Text("查看全部") }
                     }
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                        contentPadding = PaddingValues(horizontal = CtDimens.Page)
-                    ) {
-                        items(recent, key = { CtVideo.parse(it).key }) { row ->
-                            val video = CtVideo.parse(row)
-                            CtContinueCard(video, row) { open(video) }
-                        }
+                    CtHomePosterGrid(recent, tv.columns("home")) { row ->
+                        val video = CtVideo.parse(row)
+                        CtPosterCard(video, { open(video) }, Modifier.fillMaxWidth(), progress = row, showSource = false)
                     }
                 }
             }
@@ -436,25 +431,14 @@ private fun CtHomePage(
                     Box(Modifier.padding(horizontal = CtDimens.Page)) { CtMessage(it, error = true) { hotRetry++ } }
                 }
                 if (hotData == null && hotError == null) {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                        contentPadding = PaddingValues(horizontal = CtDimens.Page)
-                    ) {
-                        items(4) { CtPosterSkeleton(Modifier.width(CtDimens.PosterWidth)) }
+                    CtHomePosterGrid(List(tv.columns("home") * 2) { it }, tv.columns("home")) {
+                        CtPosterSkeleton(Modifier.fillMaxWidth())
                     }
                 }
                 hotData?.let { rows ->
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                        contentPadding = PaddingValues(horizontal = CtDimens.Page)
-                    ) {
-                        itemsIndexed(rows, key = { _, it -> it.value("id") + it.value("title") }) { index, item ->
-                            val video = ctChartItem(item, "豆瓣")
-                            CtPosterCard(
-                                video, { open(video) },
-                                Modifier.width(CtDimens.PosterWidth), showSource = false, rank = index + 1
-                            )
-                        }
+                    CtHomePosterGrid(rows.withIndex().toList(), tv.columns("home")) { (index, item) ->
+                        val video = ctChartItem(item, "豆瓣")
+                        CtPosterCard(video, { open(video) }, Modifier.fillMaxWidth(), showSource = false, rank = index + 1)
                     }
                 }
             }
@@ -550,9 +534,9 @@ private fun CtFavoritesPage(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
         } else {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
-                    GridCells.Fixed(ctPosterColumns(maxWidth)),
+                    GridCells.Fixed(tv.columns("favorites")),
                     contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 8.dp, extraBottom = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
+                    horizontalArrangement = Arrangement.spacedBy(CtReleaseRules.posterGap(tv.columns("favorites")).dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     items(favorites, key = { it.key }) { video ->
@@ -806,7 +790,15 @@ private fun CtPrivacyHomePage(tv: OpenCtViewModel, open: (CtVideo) -> Unit,
     vod: () -> Unit, sources: () -> Unit, history: () -> Unit, discover: () -> Unit) {
     val state by tv.state.collectAsStateWithLifecycle()
     val recent = remember(state.revision) { tv.store?.map("watch").orEmpty().filter { tv.visibleVideo(CtVideo.parse(it)) }.take(10) }
-    val source = state.sources.firstOrNull { it.optBoolean("localVod") && tv.effectiveSource(it) }
+    val candidates = state.sources.filter { it.optBoolean("localVod") && tv.effectiveSource(it) }
+    LaunchedEffect(candidates.map { it.value("key") }, state.networkEpoch) { tv.testSources(candidates, force = false) }
+    // Keep an available source while later measurements arrive; no repeated page reloads.
+    var preferred by remember(state.networkEpoch) { mutableStateOf("") }
+    val measured = candidates.filter { it.value("key") in state.sourceLatencyMs }
+    val source = measured.firstOrNull { it.value("key") == preferred } ?: measured.minByOrNull {
+        state.sourceLatencyMs[it.value("key")] ?: Long.MAX_VALUE
+    }
+    LaunchedEffect(source?.value("key")) { preferred = source?.value("key").orEmpty() }
     var posters by remember(source?.value("key")) { mutableStateOf(emptyList<CtVideo>()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -837,12 +829,9 @@ private fun CtPrivacyHomePage(tv: OpenCtViewModel, open: (CtVideo) -> Unit,
             CtSectionHeader("继续观看", Modifier.padding(horizontal = CtDimens.Page)) {
                 TextButton(onClick = history) { Text("查看全部") }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                contentPadding = PaddingValues(horizontal = CtDimens.Page)) {
-                items(recent, key = { CtVideo.parse(it).key }) { row ->
-                    val video = CtVideo.parse(row)
-                    CtContinueCard(video, row) { open(video) }
-                }
+            CtHomePosterGrid(recent, tv.columns("home")) { row ->
+                val video = CtVideo.parse(row)
+                CtPosterCard(video, { open(video) }, Modifier.fillMaxWidth(), progress = row, showSource = false)
             }
         }
         item {
@@ -850,15 +839,26 @@ private fun CtPrivacyHomePage(tv: OpenCtViewModel, open: (CtVideo) -> Unit,
                 TextButton(onClick = discover) { Text("查看全部") }
             }
             if (source == null) Box(Modifier.padding(CtDimens.Page)) {
-                CtMessage("请先启用至少一个本空间的点播源。", retry = sources)
+                val checking = candidates.any { state.sourceHealth[it.value("key")] in listOf(null, "等待检测", "检测中") }
+                CtMessage(if (checking) "正在检测本空间可用点播源…" else "暂无连接成功的点播源，请调整线路或启用其他来源。", retry = sources)
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page))
             error?.let { Box(Modifier.padding(CtDimens.Page)) { CtMessage(it, error = true) { retry++ } } }
-            if (posters.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-                contentPadding = PaddingValues(horizontal = CtDimens.Page)) {
-                items(posters, key = { it.key }) { video ->
-                    CtPosterCard(video, { open(video) }, Modifier.width(CtDimens.PosterWidth), showSource = false)
-                }
+            if (posters.isNotEmpty()) CtHomePosterGrid(posters, tv.columns("home")) { video ->
+                CtPosterCard(video, { open(video) }, Modifier.fillMaxWidth(), showSource = false)
+            }
+        }
+    }
+}
+
+/** Small, bounded home sections share the selected grid without nested vertical scrollers. */
+@Composable
+private fun <T> CtHomePosterGrid(rows: List<T>, count: Int, content: @Composable (T) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.chunked(count).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CtReleaseRules.posterGap(count).dp)) {
+                row.forEach { value -> Box(Modifier.weight(1f)) { content(value) } }
+                repeat(count - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

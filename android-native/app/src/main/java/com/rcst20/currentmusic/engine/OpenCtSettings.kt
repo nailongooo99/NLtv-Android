@@ -32,6 +32,8 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
     var filterAuth by remember { mutableStateOf(false) }
     var changeLock by remember { mutableStateOf(false) }
     var showDanmakuSettings by remember { mutableStateOf(false) }
+    var showColumns by rememberSaveable { mutableStateOf(false) }
+    var autoCleanup by rememberSaveable { mutableStateOf(false) }
     val danmakuPrefs = remember(context) { OpenCtDanmakuPrefs(context) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
@@ -123,6 +125,8 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                CtSettingsDivider()
+                CtSettingsRow("列表显示列数", "分别设置各影片列表，每页 2–5 列", R.drawable.ic_library) { showColumns = true }
             }
         }
         item(key = "cleanup") {
@@ -132,12 +136,52 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
                 CtSettingsRow("清空收藏", "仅删除本机记录", R.drawable.ic_heart, danger = true) { confirm = "favorites" }
                 CtSettingsDivider()
                 CtSettingsRow("清空广告标记", "删除所有手动标记的广告区间", R.drawable.ic_clock, danger = true) { confirm = "adMarks" }
+                CtSettingsDivider()
+                CtSettingsRow("清空搜索记录", "仅删除当前空间的搜索记录", R.drawable.ic_search, danger = true) { confirm = "searchHistory" }
+                if (tv.privateSpace) {
+                    CtSettingsDivider()
+                    CtSettingsRow("退出隐私空间时自动清理", "锁定或退出时清理所选记录", R.drawable.ic_privacy_lock) { autoCleanup = true }
+                }
             }
         }
         if (!tv.privateSpace) item(key = "notice") {
             Text("B 站目录由流声引擎提供；播放使用已绑定的本机 B 站账号直连（凭据仅加密保存在本机，不上传服务器）。地区、会员或 DRM 限制会提示并提供官方入口。内容由已配置的第三方来源提供，请遵守来源许可与当地法律。",
                 style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+        }
+    }
+    if (showColumns) CtModalSheet(onDismissRequest = { showColumns = false }) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp),
+            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Text("列表显示列数", style = CtTheme.typography.titleLarge) }
+            items(5) { index ->
+                val (page, label) = listOf("home" to "首页", "discover" to "发现页", "search" to "搜索结果页",
+                    "vod" to "影视点播页", "favorites" to "收藏页")[index]
+                val selected = remember(state.revision, page) { tv.columns(page) }
+                Text(label, style = CtTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (2..5).forEach { count ->
+                        FilterChip(selected = selected == count, onClick = { tv.setColumns(page, count) },
+                            label = { Text("${count}列") })
+                    }
+                }
+            }
+        }
+    }
+    if (autoCleanup && tv.privateSpace) CtModalSheet(onDismissRequest = { autoCleanup = false }) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Text("退出隐私空间时自动清理", style = CtTheme.typography.titleLarge) }
+            item { Text("可独立选择；自动锁定、主动退出均适用。清理后无法恢复。") }
+            item {
+                val cleanupWatch = remember(state.revision) { tv.setting("clearWatchOnExit", false) }
+                CtSettingsToggle("观看历史", "删除观看进度", cleanupWatch) { tv.setSetting("clearWatchOnExit", it) }
+            }
+            item {
+                val cleanupSearch = remember(state.revision) { tv.setting("clearSearchOnExit", false) }
+                CtSettingsToggle("搜索记录", "删除最近搜索", cleanupSearch) { tv.setSetting("clearSearchOnExit", it) }
+            }
+            item { Button(onClick = { autoCleanup = false }, modifier = Modifier.fillMaxWidth()) { Text("完成") } }
         }
     }
     if (filterAuth && !tv.privateSpace) CtPrivacyAccessDialog(filterOnly = true,
@@ -160,7 +204,7 @@ internal fun CtSettingsPage(tv: OpenCtViewModel, appearance: EngineAppearance,
             status?.let { Text(it) }
         }
     }
-    if (confirm.isNotBlank()) CtConfirm(when (confirm) { "watch" -> "清空观看进度？"; "adMarks" -> "清空广告标记？"; else -> "清空收藏？" },
+    if (confirm.isNotBlank()) CtConfirm(when (confirm) { "watch" -> "清空观看进度？"; "adMarks" -> "清空广告标记？"; "searchHistory" -> "清空搜索记录？"; else -> "清空收藏？" },
         "此操作仅删除本机记录，无法撤销。", { confirm = "" }) {
         tv.clear(confirm); confirm = ""
     }

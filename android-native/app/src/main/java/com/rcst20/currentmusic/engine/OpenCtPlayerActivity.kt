@@ -54,6 +54,10 @@ class OpenCtPlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as EngineApplication
+        if (!app.versionUpdate.allowed) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish(); return
+        }
         privateSpace = intent.getLongExtra("owner", NLTV_LOCAL_OWNER) == NLTV_PRIVATE_OWNER
         if (privateSpace && !CtPrivacySession.state.value.open) { finish(); return }
         if (privateSpace) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)

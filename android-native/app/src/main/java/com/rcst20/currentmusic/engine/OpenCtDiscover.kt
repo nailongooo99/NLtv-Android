@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.json.JSONObject
 
 internal val ctHotLists = linkedMapOf(
@@ -80,7 +81,7 @@ internal fun CtChartPreview(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
 @Composable
 internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit = {}): CtPageSlots {
     // Private Discover is the existing VOD category browser; never fall through to public data.
-    if (tv.privateSpace) return ctVodPageSlots(tv, open, onSources)
+    if (tv.privateSpace) return ctVodPageSlots(tv, open, onSources, "discover")
     var section by rememberSaveable { mutableStateOf("热榜") }
     var chart by rememberSaveable { mutableStateOf(ctHotLists.keys.first()) }
     var type by rememberSaveable { mutableStateOf("movie") }
@@ -89,7 +90,7 @@ internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, o
     val sectionTabs: @Composable () -> Unit = {
         CtTabs(ctDiscoverSections + "点播分类", section) { section = it }
     }
-    val vod = if (section == "点播分类") ctVodPageSlots(tv, open, onSources) else null
+    val vod = if (section == "点播分类") ctVodPageSlots(tv, open, onSources, "discover") else null
     return CtPageSlots(
         header = {
             sectionTabs()
@@ -123,6 +124,8 @@ private fun CtDiscoverResults(
     tv: OpenCtViewModel, section: String, chart: String, type: String, tag: String, bangumi: String,
     open: (CtVideo) -> Unit
 ) {
+    val state by tv.state.collectAsStateWithLifecycle()
+    val selectedColumns = remember(state.revision) { tv.columns("discover") }
     var page by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf(emptyList<JSONObject>()) }
     var busy by remember { mutableStateOf(true) }
@@ -160,7 +163,7 @@ private fun CtDiscoverResults(
         } finally { busy = false }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val columns = ctPosterColumns(maxWidth)
+        val columns = selectedColumns
         val cells = GridCells.Fixed(columns)
         // Do not clamp a restored populated-grid position against the temporary skeletons.
         val gridState = if (rows.isEmpty() && busy) rememberLazyGridState() else rememberLazyGridState()
@@ -168,7 +171,7 @@ private fun CtDiscoverResults(
             cells,
             state = gridState,
             contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 14.dp, extraBottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
+            horizontalArrangement = Arrangement.spacedBy(CtReleaseRules.posterGap(columns).dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             if (busy && rows.isNotEmpty()) item(key = "loading-more", span = { GridItemSpan(maxLineSpan) }) {

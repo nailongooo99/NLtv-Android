@@ -38,6 +38,8 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
     var group by rememberSaveable { mutableStateOf("") }
     var removeVod by remember { mutableStateOf<JSONObject?>(null) }
     var filter by rememberSaveable { mutableStateOf("") }
+    var networkFilter by rememberSaveable { mutableStateOf("") }
+    var routeSource by remember { mutableStateOf<JSONObject?>(null) }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
@@ -67,6 +69,19 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
     LaunchedEffect(state.sources.map(::ctSourceGroup).distinct()) {
         if (group.isNotBlank() && state.sources.none { ctSourceGroup(it) == group }) group = ""
     }
+    routeSource?.let { row ->
+        CtModalSheet(onDismissRequest = { routeSource = null }) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("网络线路规则", style = CtTheme.typography.titleLarge)
+                Text("自动检测按当前网络实际连通结果展示。需要 VPN 的源在未连接 VPN 时不会参与搜索或播放源选择。")
+                CtRoutePolicy.options.forEach { (key, title) ->
+                    CtRadioOptionRow(title, tv.sourceRoute(row) == key, onClick = {
+                        tv.setSourceRoute(row.value("key"), key); routeSource = null
+                    })
+                }
+            }
+        }
+    }
     val enabledCount = state.sources.count { tv.enabled(it) }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -85,6 +100,8 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                 }
                 CtChoiceMenu("来源类型", linkedMapOf("" to "全部来源") +
                     state.sources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, group) { group = it }
+                Text(if (state.vpnActive) "VPN 已连接" else "VPN 未连接 · 仅选择可访问的播放源", style = CtTheme.typography.bodySmall)
+                CtChoiceMenu("网络线路", linkedMapOf("" to "全部线路") + CtRoutePolicy.options, networkFilter) { networkFilter = it }
                 CtTextField(filter, { filter = it.take(200) }, modifier = Modifier.fillMaxWidth(), placeholder = "筛选名称或接口地址", singleLine = true)
                 notice?.let { CtMessage(it) }
             }
@@ -101,7 +118,8 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
         }
         state.biliNotice?.let { notice -> item(key = "bili-notice") { CtMessage(notice) } }
         if (error != null) item(key = "error") { CtMessage(error!!, error = true) { retry++ } }
-        items(state.sources.filter { (group.isBlank() || ctSourceGroup(it) == group) &&
+        items(state.sources.filter { (networkFilter.isBlank() || tv.sourceRoute(it) == networkFilter) &&
+            (group.isBlank() || ctSourceGroup(it) == group) &&
             (filter.isBlank() || it.value("name").contains(filter, true) ||
             it.value("url").contains(filter, true) || it.value("aliases").contains(filter, true)) }, key = { it.value("key") }) { source ->
             val key = source.value("key")
@@ -126,6 +144,9 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         Switch(tv.enabled(source), { tv.toggleSource(key) })
+                    }
+                    OutlinedButton(onClick = { routeSource = source }) {
+                        Text(CtRoutePolicy.options[tv.sourceRoute(source)].orEmpty() + if (!tv.routeAllowed(source)) " · 当前不可用" else "")
                     }
                     if (source.value("url").isNotBlank()) Text(source.value("url"), style = CtTheme.typography.bodySmall,
                         color = CtTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

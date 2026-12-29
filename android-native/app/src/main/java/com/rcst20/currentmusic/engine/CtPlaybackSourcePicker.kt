@@ -21,31 +21,31 @@ internal fun CtPlaybackSourcePicker(
     val state by tv.state.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var sort by rememberSaveable { mutableStateOf("default") }
     val pool = candidates ?: state.sources
-    val rows = pool.filter { allowEnable || tv.effectiveSource(it) }
+    val rows = pool.filter { tv.routeAllowed(it) && (allowEnable || tv.effectiveSource(it)) }
     val label = rows.firstOrNull { it.value("key") == value }?.value("name")
     CtFilterPill(label ?: if (allOption) "全部来源" else title, selected = value.isNotBlank(), expand = true) {
         query = ""; expanded = true
     }
     if (expanded) {
         val enabled = rows
-        LaunchedEffect(enabled.map { it.value("key") }) { tv.testSources(enabled, force = false) }
+        LaunchedEffect(enabled.map { it.value("key") }, state.networkEpoch) {
+            while (true) {
+                tv.testSources(enabled, force = true)
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
         val filtered = enabled.filter { state.sourceLatencyMs.containsKey(it.value("key")) && !tv.quarantined(it.value("key")) }.filter {
             query.isBlank() || it.value("name").contains(query, true) ||
                 it.value("url").contains(query, true) || it.value("aliases").contains(query, true)
         }
-        val ordered = if (sort == "latency") filtered.sortedBy { state.sourceLatencyMs[it.value("key")] ?: Long.MAX_VALUE }
-            else filtered
+        val ordered = filtered.sortedBy { state.sourceLatencyMs[it.value("key")] ?: Long.MAX_VALUE }
         CtModalSheet(onDismissRequest = { expanded = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = CtDimens.Page), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = CtTheme.typography.titleLarge)
                 CtTextField(query, { query = it.take(200) }, placeholder = "搜索名称或接口地址",
                     modifier = Modifier.fillMaxWidth(), singleLine = true)
-                CtCouiSegments(
-                    options = linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"),
-                    selected = sort, onSelect = { sort = it }, modifier = Modifier.fillMaxWidth()
-                )
+                Text("实时测速 · 延迟从低到高", style = CtTheme.typography.labelMedium)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { tv.testSources(enabled) }) { Text("重新测速") }
                 }
@@ -63,7 +63,7 @@ internal fun CtPlaybackSourcePicker(
                         val key = source.value("key")
                         if (tv.effectiveSource(source)) CtRadioOptionRow(
                             "${ctSourceLabel(source.value("name"))} · ${state.sourceHealth[key]}",
-                            selected = value == key, onClick = { onSelect(key); expanded = false })
+                            subtitle = tv.routeLabel(key), selected = value == key, onClick = { onSelect(key); expanded = false })
                         else if (allowEnable) CtSurfaceCard {
                             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {

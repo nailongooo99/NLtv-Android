@@ -81,9 +81,13 @@ internal fun CtSearchPage(
     LaunchedEffect(state.revision, source) {
         if (source.isNotBlank() && !tv.playbackSource(source)) { source = ""; pickedId = null }
     }
-    val rawResults = remember(state.videos, state.query, source, merge, sort, state.searching, state.timings, state.revision, subject) {
+    LaunchedEffect(state.videos.map { it.source }.distinct(), state.networkEpoch) {
+        val keys = state.videos.map { it.source }.toSet()
+        tv.testSources(state.sources.filter { it.value("key") in keys && tv.playbackSource(it.value("key")) }, force = false)
+    }
+    val rawResults = remember(state.videos, state.query, source, merge, sort, state.searching, state.timings, state.revision, state.sourceLatencyMs, state.networkEpoch, subject) {
         ctSearchGroups(
-            state.videos.filter { tv.visibleVideo(it) && tv.playbackSource(it.source) }.map { tv.restoreSubject(it, subject) }, state.query, source, merge, sort,
+            state.videos.filter { tv.visibleVideo(it) && tv.verifiedSearchSource(it.source) }.map { tv.restoreSubject(it, subject) }, state.query, source, merge, sort,
             stableOrder = state.searching, timings = state.timings
         )
     }
@@ -261,9 +265,9 @@ internal fun CtSearchPage(
                     } else {
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             LazyVerticalGrid(
-                                GridCells.Fixed(ctPosterColumns(maxWidth)),
+                                GridCells.Fixed(tv.columns("search")),
                                 contentPadding = shellContentPadding(horizontal = CtDimens.Page, extraTop = 12.dp, extraBottom = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
+                                horizontalArrangement = Arrangement.spacedBy(CtReleaseRules.posterGap(tv.columns("search")).dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp)
                             ) {
                                 items(results, key = { it.id }) { group ->
@@ -282,7 +286,7 @@ internal fun CtSearchPage(
         }
         }
     }
-    if (clearHistory) CtConfirm("清空搜索历史？", "删除最近搜索记录，并在连接云同步后同步删除。", { clearHistory = false }) {
+    if (clearHistory) CtConfirm("清空搜索历史？", "仅删除当前空间的最近搜索记录，无法撤销。", { clearHistory = false }) {
         tv.clearSearchHistory(); clearHistory = false
     }
     results.firstOrNull { it.id == pickedId }?.let { group ->
@@ -296,13 +300,15 @@ internal fun CtSearchSourceSheet(
     quarantined: (String) -> Boolean = { false }
 ) {
     val state by tv.state.collectAsStateWithLifecycle()
-    var sourceSort by rememberSaveable { mutableStateOf("default") }
     val candidates = group.sources.filter { tv.playbackSource(it.source) && tv.visibleVideo(it) }
-    LaunchedEffect(candidates.map { it.source }) {
-        tv.testSources(state.sources.filter { source -> candidates.any { it.source == source.value("key") } }, force = false)
+    LaunchedEffect(candidates.map { it.source }, state.networkEpoch) {
+        while (true) {
+            tv.testSources(state.sources.filter { source -> candidates.any { it.source == source.value("key") } }, force = true)
+            delay(30_000)
+        }
     }
     val available = candidates.filter { state.sourceLatencyMs.containsKey(it.source) && !quarantined(it.source) }
-    val ordered = if (sourceSort == "latency") available.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE } else available
+    val ordered = available.sortedBy { state.sourceLatencyMs[it.source] ?: Long.MAX_VALUE }
     CtModalSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = 560.dp),
@@ -313,7 +319,7 @@ internal fun CtSearchSourceSheet(
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(group.video.title, style = CtTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text("选择播放来源 · ${available.size} 个来源", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
-                    CtChoiceMenu("来源排序", linkedMapOf("default" to "默认顺序", "latency" to "延迟优先"), sourceSort) { sourceSort = it }
+                    Text("实时测速 · 延迟从低到高", style = CtTheme.typography.labelMedium)
                 }
             }
             if (ordered.isEmpty()) item {
@@ -340,6 +346,7 @@ internal fun CtSearchSourceSheet(
                             )
                             CtStatusBadge(statusText, statusTone)
                         }
+                        Text(tv.routeLabel(video.source), style = CtTheme.typography.labelSmall, color = CtTheme.colorScheme.onSurfaceVariant)
                         if (video.source == CT_BILI_SOURCE) {
                             Text("番剧目录 · 本机直连", style = CtTheme.typography.bodySmall, color = CtTheme.colorScheme.onSurfaceVariant)
                         } else {
