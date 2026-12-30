@@ -10,6 +10,17 @@ class CtSourceSelectionTest {
     private val laterAdult = json("key" to "later-adult", "isAdult" to true, "defaultEnabled" to false)
     private val sources = listOf(normal, adult)
 
+    @Test fun firstUseEnablesEachSpacesEligibleSourcesButExplicitOffSurvives() {
+        val fresh = CtSourceSelection()
+        assertTrue(fresh.isEnabled(normal))
+        assertTrue(fresh.isEnabled(adult))
+        assertTrue(fresh.isEnabled(laterAdult))
+        val off = fresh.withSources(listOf(adult), false)
+        assertFalse(off.isEnabled(adult))
+        assertTrue(off.isEnabled(normal))
+        assertTrue(CtSourceSelection().bulk(sources, CtSourceBulk.ENABLE_ALL).isEnabled(laterAdult))
+    }
+
     @Test fun disableAllCoversLateDiscoveryAndExplicitToggle() {
         val off = CtSourceSelection().bulk(sources, CtSourceBulk.DISABLE_ALL)
         assertFalse(off.isEnabled(normal))

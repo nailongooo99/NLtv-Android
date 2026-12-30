@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -128,40 +125,6 @@ internal fun CtEmptyState(
             }
         }
     }
-}
-
-@Composable
-internal fun CtSearchBar(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    onSubmit: () -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = CtTheme.colorScheme
-    CtTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = placeholder,
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) },
-        trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (value.isNotEmpty()) {
-                    IconButton(onClick = onClear) {
-                        Icon(painterResource(R.drawable.ic_clear), "清空", Modifier.size(18.dp))
-                    }
-                }
-                IconButton(onClick = onSubmit) {
-                    Icon(painterResource(R.drawable.ic_search), "搜索", Modifier.size(19.dp), tint = colors.primary)
-                }
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSubmit() })
-    )
 }
 
 /** Three posters on a normal phone; larger type automatically receives wider cells. */

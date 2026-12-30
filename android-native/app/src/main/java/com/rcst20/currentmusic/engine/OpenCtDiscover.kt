@@ -39,46 +39,6 @@ private val ctBangumiFilters: Map<String, String> = linkedMapOf("all" to "全部
 }
 
 @Composable
-internal fun CtChartPreview(tv: OpenCtViewModel, open: (CtVideo) -> Unit) {
-    var data by remember { mutableStateOf<List<JSONObject>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var retry by remember { mutableIntStateOf(0) }
-    LaunchedEffect(retry) {
-        error = null
-        try {
-            data = tv.api.call("/api/hot-list", mapOf("id" to "douban_movie_weekly"))
-                .optJSONArray("items")?.objects().orEmpty().take(10)
-        } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { error = e.message }
-    }
-    error?.let {
-        Box(Modifier.padding(horizontal = CtDimens.Page)) { CtMessage(it, error = true) { retry++ } }
-    }
-    if (data == null && error == null) {
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-            contentPadding = PaddingValues(horizontal = CtDimens.Page)
-        ) {
-            items(4) { CtPosterSkeleton(Modifier.width(CtDimens.PosterWidth)) }
-        }
-    }
-    data?.let { rows ->
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(CtDimens.Gap),
-            contentPadding = PaddingValues(horizontal = CtDimens.Page)
-        ) {
-            itemsIndexed(rows, key = { _, it -> it.value("id") + it.value("title") }) { index, item ->
-                val video = ctChartItem(item, "豆瓣")
-                CtPosterCard(
-                    video, { open(video) },
-                    Modifier.width(CtDimens.PosterWidth), showSource = false, rank = index + 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSources: () -> Unit = {}): CtPageSlots {
     // Private Discover is the existing VOD category browser; never fall through to public data.
     if (tv.privateSpace) return ctVodPageSlots(tv, open, onSources, "discover")
@@ -100,7 +60,7 @@ internal fun ctDiscoverPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, o
             } else when (section) {
                 "热榜" -> CtChipStrip(ctHotLists, chart, change = { chart = it })
                 "豆瓣" -> CtChipStrip(ctDoubanTypes, type, change = { type = it }, trailing = {
-                    CtChoiceMenu("选择标签", ctDoubanTags, tag) { tag = it }
+                    CtChoiceMenu("选择标签", ctDoubanTags, tag, couiHeader = true) { tag = it }
                 })
                 "番剧" -> CtChipStrip(ctBangumiFilters, bangumi, change = { bangumi = it })
             }
@@ -127,12 +87,13 @@ private fun CtDiscoverResults(
     val state by tv.state.collectAsStateWithLifecycle()
     val selectedColumns = remember(state.revision) { tv.columns("discover") }
     var page by remember { mutableIntStateOf(0) }
+    var offset by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf(emptyList<JSONObject>()) }
     var busy by remember { mutableStateOf(true) }
     var more by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
-    fun reload() { page = 0; rows = emptyList(); more = true; error = null; attempt++ }
+    fun reload() { page = 0; offset = 0; rows = emptyList(); more = true; error = null; attempt++ }
     LaunchedEffect(page, attempt, bangumi) {
         busy = true; error = null
         try {
@@ -140,22 +101,22 @@ private fun CtDiscoverResults(
                 "豆瓣" -> tv.api.call(
                     "/api/douban", mapOf(
                         "type" to type, "tag" to tag,
-                        "pageStart" to (page * 20).toString(), "pageSize" to "20"
+                        "pageStart" to offset.toString(), "pageSize" to "20"
                     )
                 )
                 "番剧" -> tv.api.call("/api/bangumi/calendar")
-                else -> tv.api.call("/api/hot-list", mapOf("id" to chart))
+                else -> tv.api.call("/api/hot-list", mapOf("id" to chart, "pageStart" to offset.toString(), "pageSize" to "20"))
             }
             val loaded = when (section) {
                 "番剧" -> ctBangumiRows(data, bangumi)
                 else -> data.optJSONArray("items")?.objects().orEmpty()
             }
-            rows = if (page == 0) loaded else rows + loaded
-            more = when (section) {
-                "豆瓣" -> loaded.size >= 20
-                "番剧" -> false
-                else -> false
-            }
+            val fresh = ctDiscoveryFresh(if (page == 0) emptyList() else rows, loaded)
+            rows = (if (page == 0) emptyList() else rows) + fresh
+            offset += loaded.size
+            // A short page is not proof of exhaustion; some services cap page size at 10.
+            // Repeated pages (unsupported pagination) and empty pages stop the loop.
+            more = section != "番剧" && fresh.isNotEmpty() && data.optBoolean("hasMore", true)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             error = e.message ?: "加载失败"
@@ -189,8 +150,8 @@ private fun CtDiscoverResults(
                 }
                 else -> {
                     itemsIndexed(
-                        rows.distinctBy { it.value("id") + it.value("title") },
-                        key = { _, item -> item.value("id") + item.value("title") }
+                        rows.distinctBy(::ctDiscoveryKey),
+                        key = { _, item -> ctDiscoveryKey(item) }
                     ) { position, item ->
                         val video = ctChartItem(item, if (section == "豆瓣" || section == "热榜" && chart.startsWith("douban_")) "豆瓣" else "评分")
                         CtPosterCard(
@@ -234,7 +195,6 @@ private fun ctBangumiRows(data: JSONObject, filter: String): List<JSONObject> {
         return if (filter == "top") rows
             .filter { ctRatingValue(it.value("rating")).toDoubleOrNull() != null }
             .sortedByDescending { ctRatingValue(it.value("rating")).toDoubleOrNull() ?: 0.0 }
-            .take(30)
         else rows
     }
     val weekday = if (filter == "today") {
@@ -250,7 +210,7 @@ internal fun CtChips(options: Map<String, String>, value: String, change: (Strin
 }
 
 internal fun ctChartItem(o: JSONObject, ratingSource: String) = CtVideo(
-    "", o.value("id"), o.value("title"), o.value("cover"),
+    "", o.value("id").ifBlank { ctDiscoveryKey(o) }, o.value("title"), o.value("cover"),
     meta = if (o.optBoolean("isTv")) "剧集" else "", rating = ctRatingValue(o.value("rating")), ratingSource = ratingSource,
     subjectId = if (ratingSource == "豆瓣") o.value("id") else "",
     subjectSite = if (ratingSource == "豆瓣") "douban" else "catalog", year = o.value("year")

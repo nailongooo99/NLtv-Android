@@ -21,7 +21,9 @@ internal data class CtSourceSelection(
         if (keys.any { it in disabled }) return false
         if (keys.any { it in enabled }) return true
         if (source.optBoolean("isAdult")) adultDefault?.let { return it }
-        return !defaultDisabled && source.optBoolean("defaultEnabled", true)
+        // Enable newly encountered sources by default, within the current space.
+        // Explicit user overrides and bulk-disable remain authoritative.
+        return !defaultDisabled
     }
 
     fun withSources(sources: List<JSONObject>, value: Boolean): CtSourceSelection {

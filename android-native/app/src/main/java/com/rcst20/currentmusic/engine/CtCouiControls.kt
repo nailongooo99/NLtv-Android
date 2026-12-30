@@ -273,3 +273,50 @@ internal fun CtCouiSegments(
         }
     }
 }
+
+
+// The library InputField clears its text when collapsed. Keep it in edit mode after the
+// first focus so a submitted query remains visible; the IME is dismissed independently.
+@Composable
+internal fun CtCouiSearchBar(
+    value: String, onValueChange: (String) -> Unit, placeholder: String,
+    onSubmit: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier
+) {
+    var editing by remember { mutableStateOf(false) }
+    CtCouiComponentTheme {
+        io.github.suqi8.coui.kmp.basic.InputField(
+            query = value, onQueryChange = { if (it.isEmpty()) onClear() else onValueChange(it) },
+            onSearch = { onSubmit() }, expanded = editing,
+            onExpandedChange = { if (it) editing = true }, label = placeholder,
+            modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+            material = false,
+            innerSecondaryButton = {
+                IconButton(onClick = onSubmit, modifier = Modifier.size(36.dp)) {
+                    Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_search), "搜索")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+internal fun CtCouiHeaderChip(label: String, selected: Boolean, expand: Boolean = false, onClick: () -> Unit) {
+    val theme = MaterialTheme.colorScheme
+    CtCouiComponentTheme {
+        io.github.suqi8.coui.kmp.basic.ChipTab(
+            selected = selected, onClick = onClick, label = label,
+            minHeight = 40.dp, materialEffect = false, materialType = ChipTabMaterialType.NoBlur,
+            colors = ChipTabDefaults.chipTabColors(
+                containerColor = theme.surfaceContainer,
+                selectedContainerColor = theme.secondaryContainer,
+                selectedHighlightColor = Color.Transparent,
+                selectedStrokeColor = theme.outlineVariant,
+                contentColor = theme.onSurface,
+                disabledContentColor = theme.onSurface.copy(alpha = .38f)
+            ),
+            icon = if (expand) ({
+                Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_chevron_down), null, Modifier.size(16.dp))
+            }) else null
+        )
+    }
+}

@@ -99,9 +99,9 @@ internal fun CtSourcesPage(tv: OpenCtViewModel) {
                     OutlinedButton(onClick = { importFile.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }) { Text("导入文件") }
                 }
                 CtChoiceMenu("来源类型", linkedMapOf("" to "全部来源") +
-                    state.sources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, group) { group = it }
+                    state.sources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, group, couiHeader = true) { group = it }
                 Text(if (state.vpnActive) "VPN 已连接" else "VPN 未连接 · 仅选择可访问的播放源", style = CtTheme.typography.bodySmall)
-                CtChoiceMenu("网络线路", linkedMapOf("" to "全部线路") + CtRoutePolicy.options, networkFilter) { networkFilter = it }
+                CtChoiceMenu("网络线路", linkedMapOf("" to "全部线路") + CtRoutePolicy.options, networkFilter, couiHeader = true) { networkFilter = it }
                 CtTextField(filter, { filter = it.take(200) }, modifier = Modifier.fillMaxWidth(), placeholder = "筛选名称或接口地址", singleLine = true)
                 notice?.let { CtMessage(it) }
             }
@@ -266,7 +266,7 @@ internal fun CtLivePage(tv: OpenCtViewModel) {
             Box(Modifier.padding(horizontal = CtDimens.Page, vertical = 6.dp)) { CtMessage(it, error = true) { retry++ } }
         }
         if (channels.isNotEmpty()) {
-            CtSearchBar(
+            CtCouiSearchBar(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = "搜索频道名称",

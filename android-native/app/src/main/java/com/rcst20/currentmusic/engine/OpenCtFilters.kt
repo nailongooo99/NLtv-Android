@@ -73,9 +73,10 @@ internal fun CtRadioOptionRow(
 }
 
 @Composable
-internal fun CtChoiceMenu(title: String, options: Map<String, String>, value: String, change: (String) -> Unit) {
+internal fun CtChoiceMenu(title: String, options: Map<String, String>, value: String, couiHeader: Boolean = false, change: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    CtFilterPill(options[value] ?: title, selected = value.isNotBlank(), expand = true) { expanded = true }
+    if (couiHeader) CtCouiHeaderChip(options[value] ?: title, value.isNotBlank(), expand = true) { expanded = true }
+    else CtFilterPill(options[value] ?: title, selected = value.isNotBlank(), expand = true) { expanded = true }
     if (expanded) CtModalSheet(onDismissRequest = { expanded = false }) {
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = 520.dp),

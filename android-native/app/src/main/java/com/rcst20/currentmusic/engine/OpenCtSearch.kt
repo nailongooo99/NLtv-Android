@@ -3,7 +3,6 @@ package com.rcst20.currentmusic.engine
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,9 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -29,10 +25,9 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CtSearchPage(
-    tv: OpenCtViewModel, open: (CtVideo) -> Unit, sources: () -> Unit,
-    subject: CtVideo? = null, clearSubject: () -> Unit = {}
-) {
+internal fun ctSearchPageSlots(
+    tv: OpenCtViewModel, open: (CtVideo) -> Unit, sources: () -> Unit
+): CtPageSlots {
     val state by tv.state.collectAsStateWithLifecycle()
     var word by rememberSaveable { mutableStateOf(state.query) }
     val prefs = LocalContext.current.getSharedPreferences(if (tv.privateSpace) "engine_style_private" else "engine_style", Context.MODE_PRIVATE)
@@ -51,7 +46,6 @@ internal fun CtSearchPage(
     var candidates by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     val history = remember(state.revision) { tv.store?.list("searchHistory").orEmpty() }
     val focus = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
     // External searches (including same-route navigation) update the controlled field.
     LaunchedEffect(state.query) { word = state.query; source = ""; merge = true; pickedId = null }
     LaunchedEffect(Unit) {
@@ -73,7 +67,6 @@ internal fun CtSearchPage(
         }
     }
     val submit: (String) -> Unit = { query ->
-        clearSubject()
         word = query; source = ""; pickedId = null; candidates = emptyList()
         if (query.isNotBlank()) focus.clearFocus()
         tv.search(query)
@@ -85,9 +78,9 @@ internal fun CtSearchPage(
         val keys = state.videos.map { it.source }.toSet()
         tv.testSources(state.sources.filter { it.value("key") in keys && tv.playbackSource(it.value("key")) }, force = false)
     }
-    val rawResults = remember(state.videos, state.query, source, merge, sort, state.searching, state.timings, state.revision, state.sourceLatencyMs, state.networkEpoch, subject) {
+    val rawResults = remember(state.videos, state.query, source, merge, sort, state.searching, state.timings, state.revision, state.sourceLatencyMs, state.networkEpoch) {
         ctSearchGroups(
-            state.videos.filter { tv.visibleVideo(it) && tv.verifiedSearchSource(it.source) }.map { tv.restoreSubject(it, subject) }, state.query, source, merge, sort,
+            state.videos.filter { tv.visibleVideo(it) && tv.verifiedSearchSource(it.source) }.map { tv.restoreSubject(it) }, state.query, source, merge, sort,
             stableOrder = state.searching, timings = state.timings
         )
     }
@@ -99,30 +92,30 @@ internal fun CtSearchPage(
     } else rawResults
     val showCandidates = candidates.isNotEmpty() && (!state.searched || word.trim() != state.query.trim())
 
-    CtPinnedPageHeader(header = {
-        CtSearchBar(
+    return CtPageSlots(header = {
+        CtCouiSearchBar(
             value = word,
             onValueChange = { value ->
-                clearSubject(); word = value
+                word = value
                 if (value.isBlank()) { tv.resetSearch(); source = ""; pickedId = null }
             },
             placeholder = "搜索影视、番剧或剧集",
             onSubmit = { submit(word) },
             onClear = {
-                clearSubject(); word = ""; tv.resetSearch(); source = ""; pickedId = null; focusRequester.requestFocus()
+                word = ""; tv.resetSearch(); source = ""; pickedId = null
             },
-            modifier = Modifier.padding(horizontal = CtDimens.Page, vertical = 6.dp).focusRequester(focusRequester)
+            modifier = Modifier.padding(horizontal = CtDimens.Page, vertical = 6.dp)
         )
         CtFilterRow {
-            CtFilterPill("合并同名", merge) { merge = !merge; pickedId = null }
-            CtChoiceMenu("排序", linkedMapOf("combined" to "综合排序", "quality" to "画质降序", "latency" to "延时优先"), sort) {
+            CtCouiHeaderChip("合并同名", merge) { merge = !merge; pickedId = null }
+            CtChoiceMenu("排序", linkedMapOf("combined" to "综合排序", "quality" to "画质降序", "latency" to "延时优先"), sort, couiHeader = true) {
                 sort = it; prefs.edit().putString("openct_search_sort", it).putBoolean("openct_quality_sort", it == "quality").apply()
             }
             if (state.searched) CtPlaybackSourcePicker(tv, "播放来源", source,
-                onSelect = { source = it; pickedId = null }, allOption = true)
-            CtFilterPill("来源管理", leadingIcon = R.drawable.ic_settings, onClick = sources)
+                onSelect = { source = it; pickedId = null }, allOption = true, couiHeader = true)
+            CtCouiHeaderChip("来源管理", false, onClick = sources)
         }
-    }) {
+    }, body = {
         val emptyQuery = word.isBlank()
         val reduced = LocalReducedMotion.current
         AnimatedContent(
@@ -285,13 +278,13 @@ internal fun CtSearchPage(
             }
         }
         }
-    }
     if (clearHistory) CtConfirm("清空搜索历史？", "仅删除当前空间的最近搜索记录，无法撤销。", { clearHistory = false }) {
         tv.clearSearchHistory(); clearHistory = false
     }
     results.firstOrNull { it.id == pickedId }?.let { group ->
         CtSearchSourceSheet(group, tv, onSelect = { pickedId = null; open(it) }, onDismiss = { pickedId = null }, quarantined = tv::quarantined)
     }
+    })
 }
 
 @Composable

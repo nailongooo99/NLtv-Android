@@ -22,5 +22,12 @@
     "url": "https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u",
     "id": "preset_collection_a_1",
     "preset": true
+  },
+  {
+    "id": "preset_tvbox_20261230_4",
+    "name": "肥羊IPv6（82台）",
+    "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
+    "preset": true,
+    "epg": "https://live.fanmingming.com/e.xml"
   }
 ]

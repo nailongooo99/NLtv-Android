@@ -161,15 +161,45 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     var videoPause: (() -> Unit)? = null
     var videoStop: (() -> Unit)? = null
     var videoAutoplay: ((Boolean) -> Unit)? = null
-    var switchQuery by androidx.compose.runtime.mutableStateOf("")
-    var switchIndex = -1
-    var switchSubject: CtVideo? = null; private set
-    fun beginSourceSwitch(video: CtVideo, index: Int) {
-        val film = restoreSubject(video)
-        rememberSubject(film)
-        switchSubject = film; switchIndex = index; switchQuery = film.title
+    // This cache is per ViewModel/space; no search-history write or search-page state change.
+    private data class SourceMatch(val at: Long, val videos: List<CtVideo>, val timings: Map<String, CtSourceTiming>)
+    private val sourceMatches = object : LinkedHashMap<String, SourceMatch>(16, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SourceMatch>?) = size > 24
     }
-    fun clearSourceSwitch() { switchSubject = null; switchIndex = -1; switchQuery = "" }
+    private fun sourceMatchKey(video: CtVideo) = ctTitleKey(video.title) + "|" + video.year
+    private var sourceMatchGeneration = 0L
+    private fun clearSourceMatches() { sourceMatchGeneration++; sourceMatches.clear() }
+
+    suspend fun alternativeSources(video: CtVideo, force: Boolean = false, progress: (List<CtVideo>) -> Unit): CtSearch {
+        requireSpaceAccess()
+        sources()
+        requireSpaceAccess()
+        val before = state.value
+        val active = before.sources.filter(::effectiveSource).map { it.value("key") }.toSet()
+        fun matches(rows: List<CtVideo>) = rows.filter {
+            it.source != video.source && it.source in active && playbackSource(it.source) &&
+                visibleVideo(it) && ctSwitchSameWork(video, it)
+        }.distinctBy { it.key }.map { restoreSubject(it, video) }
+        val existing = matches(before.videos)
+        progress(existing)
+        val cached = sourceMatches[sourceMatchKey(video)]?.takeIf {
+            android.os.SystemClock.elapsedRealtime() - it.at < 600_000L
+        }
+        val known = matches(cached?.videos.orEmpty() + existing)
+        if (!force && known.isNotEmpty()) {
+            progress(known)
+            return CtSearch(known, emptyList(), timings = cached?.timings.orEmpty() + before.timings)
+        }
+        if (!force && before.searched && !before.searching &&
+            ctTitleKey(before.query) == ctTitleKey(video.title) && before.failures.isEmpty() &&
+            before.searchMessage == null) {
+            return CtSearch(existing, emptyList(), timings = before.timings)
+        }
+        val found = catalogSources(video) { rows -> progress(matches(existing + rows)) }
+        requireSpaceAccess()
+        if (before.networkEpoch != state.value.networkEpoch) throw CancellationException("网络已切换")
+        return found.copy(videos = matches(existing + found.videos))
+    }
     fun restoreSubject(video: CtVideo, selected: CtVideo? = null): CtVideo =
         ctWithDoubanSubject(ctWithDoubanSubject(video, store?.doubanSubject(video.key)), selected)
     fun rememberSubject(video: CtVideo) {
@@ -214,7 +244,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
             var previous = CtPrivacySession.state.value
             CtPrivacySession.state.collect { grant ->
                 if (privateSpace && !grant.open) {
-                    resetSearch(); healthJob?.cancel(); probeQueue.clear(); probing.clear(); probeAt.clear(); videoStop?.invoke(); clearSourceSwitch()
+                    resetSearch(); healthJob?.cancel(); probeQueue.clear(); probing.clear(); probeAt.clear(); videoStop?.invoke(); clearSourceMatches()
                     _state.update { state -> state.copy(sources = emptyList(), sourceHealth = emptyMap(),
                         sourceLatencyMs = emptyMap(), timings = emptyMap(), message = null) }
                 } else if (!privateSpace && previous.filterRelaxed != grant.filterRelaxed) {
@@ -419,6 +449,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     fun quarantined(key: String) = (quarantine[key] ?: 0L) > System.currentTimeMillis()
 
     private fun sourceSelectionChanged() {
+        clearSourceMatches()
         // An in-flight search must not republish results from a newly disabled source.
         searchSequence++; searchJob?.cancel(); searchJob = null
         _state.update { it.copy(revision = it.revision + 1, searching = false,
@@ -565,6 +596,7 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
     fun restoreSearchSources() { misses.clear(); quarantine.clear(); search(_state.value.query) }
     suspend fun catalogSources(video: CtVideo, progress: (List<CtVideo>) -> Unit): CtSearch {
         val gen = generation
+        val matchGen = sourceMatchGeneration
         val selected = searchSources(sources()).filter { it.value("key") != CT_BILI_SOURCE }
         if (selected.isEmpty()) throw IOException("请先在源管理启用播放来源")
         val result = searchVod(video.title, selected, setting("filterAdult", false)) { found ->
@@ -573,9 +605,12 @@ internal class OpenCtViewModel(app: Application, val privateSpace: Boolean = fal
                 !(setting("filterAdult", false) && CtVodClient.isAdultLabel(row.typeName)) })
         }
         ensureCurrent(gen)
-        return result.copy(videos = result.videos.filter { row -> ctSameWork(video, row) &&
+        val matched = result.copy(videos = result.videos.filter { row -> ctSameWork(video, row) &&
             selected.any { it.value("key") == row.source && effectiveSource(it) } &&
             !(setting("filterAdult", false) && CtVodClient.isAdultLabel(row.typeName)) })
+        if (matchGen == sourceMatchGeneration && matched.videos.isNotEmpty() && (!privateSpace || CtPrivacySession.state.value.open))
+            sourceMatches[sourceMatchKey(video)] = SourceMatch(android.os.SystemClock.elapsedRealtime(), matched.videos, matched.timings)
+        return matched
     }
     fun search(word: String, only: String? = null) {
         if (privateSpace && !CtPrivacySession.state.value.open) return

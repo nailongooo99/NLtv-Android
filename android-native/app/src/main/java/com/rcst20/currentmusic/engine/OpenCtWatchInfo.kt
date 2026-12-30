@@ -68,7 +68,8 @@ internal fun CtWatchInfo(
     onSource: () -> Unit, onEpisodes: () -> Unit, onEpisode: (Int) -> Unit,
     danmakuEnabled: Boolean = false, adMarkCount: Int = 0,
     onDanmaku: () -> Unit = {}, onAdMarks: () -> Unit = {},
-    qualityLabel: String? = null, onQuality: () -> Unit = {}, onOfficial: (() -> Unit)? = null
+    qualityLabel: String? = null, onQuality: () -> Unit = {}, onOfficial: (() -> Unit)? = null,
+    onCast: (() -> Unit)? = null
 ) {
     val count = detail?.episodes?.size ?: 0
     val film = detail?.video ?: video
@@ -109,6 +110,13 @@ internal fun CtWatchInfo(
                             Icon(painterResource(R.drawable.ic_heart), if (favorite) "取消追剧" else "收藏追剧")
                         }
                     }
+                }
+            }
+            if (onCast != null && video != null) item(key = "cast") {
+                FilledTonalButton(onClick = onCast) {
+                    Icon(painterResource(R.drawable.ic_tv), null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("投屏到电视")
                 }
             }
             if (!isLive && video != null) item(key = "tools") {

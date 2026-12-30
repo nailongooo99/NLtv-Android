@@ -16,7 +16,7 @@ import org.json.JSONObject
 internal fun CtPlaybackSourcePicker(
     tv: OpenCtViewModel, title: String, value: String, onSelect: (String) -> Unit,
     allOption: Boolean = false, allowEnable: Boolean = false,
-    candidates: List<JSONObject>? = null
+    candidates: List<JSONObject>? = null, couiHeader: Boolean = false
 ) {
     val state by tv.state.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
@@ -24,9 +24,10 @@ internal fun CtPlaybackSourcePicker(
     val pool = candidates ?: state.sources
     val rows = pool.filter { tv.routeAllowed(it) && (allowEnable || tv.effectiveSource(it)) }
     val label = rows.firstOrNull { it.value("key") == value }?.value("name")
-    CtFilterPill(label ?: if (allOption) "全部来源" else title, selected = value.isNotBlank(), expand = true) {
-        query = ""; expanded = true
-    }
+    val show = { query = ""; expanded = true }
+    val chipLabel = label ?: if (allOption) "全部来源" else title
+    if (couiHeader) CtCouiHeaderChip(chipLabel, value.isNotBlank(), expand = true, onClick = show)
+    else CtFilterPill(chipLabel, selected = value.isNotBlank(), expand = true, onClick = show)
     if (expanded) {
         val enabled = rows
         LaunchedEffect(enabled.map { it.value("key") }, state.networkEpoch) {

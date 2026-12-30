@@ -124,6 +124,14 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
     var fullscreen by rememberSaveable { mutableStateOf(tv.setting("startFullscreen", false)) }
     var episodes by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
+    var switching by remember { mutableStateOf(false) }
+    var sourceFailure by remember { mutableIntStateOf(0) }
+    // Never send private-space URLs or titles to an external renderer.
+    val cast = remember(context, tv.privateSpace) { if (tv.privateSpace) null else CtCastState(CtDlnaClient(context)) }
+    var castSheet by remember { mutableStateOf(false) }
+    DisposableEffect(cast) { onDispose { cast?.close() } }
+    LaunchedEffect(current?.key, index) { cast?.mediaChanged() }
+
     var owner by remember { mutableLongStateOf(launch.getLongExtra("owner", state.owner)) }
     var favorite by remember(current?.key) {
         mutableStateOf(current?.let { tv.store?.entry("favorites", it.key) != null } == true)
@@ -230,6 +238,16 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
             delay(500)
         }
     }
+    LaunchedEffect(sourceFailure) {
+        if (sourceFailure > 0 && !pip && current?.source?.let { it != "__live__" } == true) {
+            castSheet = false; switching = true
+        }
+    }
+    LaunchedEffect(epId, biliInfo?.error) {
+        if (epId > 0 && !biliInfo?.error.isNullOrBlank() && !pip) {
+            castSheet = false; switching = true
+        }
+    }
     LaunchedEffect(retry) {
         loading = true; error = null
         try {
@@ -262,7 +280,7 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                 connected.play()
             }
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { loading = false; error = e.message ?: "播放器连接失败，请重试" }
+        catch (e: Exception) { loading = false; error = e.message ?: "播放器连接失败，请重试"; sourceFailure++ }
     }
     DisposableEffect(player) {
         val p = player
@@ -279,16 +297,23 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                 val item = p?.currentMediaItem
                 val raw = item?.mediaMetadata?.extras?.getString("raw")?.toHttpUrlOrNull()
                 if (item?.mediaMetadata?.extras?.getLong("biliEpId", 0)?.let { it > 0 } == true) {
-                    error = "番剧播放未完成，可重试或在哔哩哔哩打开"; loading = false
+                    error = "番剧播放未完成，可重试或在哔哩哔哩打开"; loading = false; sourceFailure++
                     return
                 }
-                if (p != null && item != null && failedOver != item.mediaId && raw?.isHttps == true) {
+                if (p != null && item != null && failedOver != item.mediaId && raw?.isHttps == true &&
+                    p.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) {
                     failedOver = item.mediaId
                     val pos = p.currentPosition
-                    p.replaceMediaItem(p.currentMediaItemIndex, item.buildUpon().setUri(raw.toString()).build())
-                    p.seekTo(pos); p.prepare(); p.play()
-                    error = "代理播放失败，正在尝试直连…"
-                } else { error = "播放失败，请重试或更换来源"; loading = false }
+                    val alternate = if (item.localConfiguration?.uri?.toString() == raw.toString())
+                        OpenCtApi.proxy(raw.toString()) else raw.toString()
+                    error = "当前线路播放失败，正在尝试备用线路…"
+                    try {
+                        p.replaceMediaItem(p.currentMediaItemIndex, item.buildUpon().setUri(alternate).build())
+                        p.seekTo(pos); p.prepare(); p.play()
+                        return
+                    } catch (_: Exception) { /* Fall through to the explicit source chooser. */ }
+                }
+                error = "播放失败，请重试或更换来源"; loading = false; sourceFailure++
             }
         }
         p?.addListener(listener)
@@ -327,7 +352,8 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                 title = current?.title ?: "NLtv 播放", onBack = close,
                 modifier = Modifier.fillMaxWidth().then(if (fullscreen || pip) Modifier.weight(1f) else Modifier.aspectRatio(16f / 9)),
                 onFullscreen = { fullscreen = !fullscreen }, onPip = pictureInPicture, onEpisodes = { episodes = true },
-                onSwitchSource = { (detail?.video ?: current)?.let { tv.beginSourceSwitch(it, index); finish() } },
+                onSwitchSource = { switching = true },
+                onCast = if (cast != null) ({ castSheet = true }) else null,
                 onRetry = {
                     val currentPlayer = player
                     if (currentPlayer?.isConnected == true && currentPlayer.currentMediaItem != null) {
@@ -379,7 +405,8 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                     video = current, detail = detail, index = index, isLive = isLive, info = info,
                     favorite = favorite, connected = player?.isConnected == true,
                     onFavorite = { current?.let { favorite = !favorite; tv.toggleFavorite(it) } },
-                    onSource = { (detail?.video ?: current)?.let { tv.beginSourceSwitch(it, index); finish() } },
+                    onSource = { switching = true },
+                    onCast = if (cast != null) ({ castSheet = true }) else null,
                     onEpisodes = { episodes = true },
                     onEpisode = { selected ->
                         player?.takeIf { it.isConnected }?.let { controller ->
@@ -398,6 +425,45 @@ private fun CtPlayerPage(tv: OpenCtViewModel, launch: Intent, pip: Boolean, play
                     }) else null
                 )
             }
+        }
+        if (castSheet && !pip && cast != null) {
+            val item = player?.currentMediaItem
+            val raw = item?.localConfiguration?.uri?.toString()?.toHttpUrlOrNull()
+            val url = raw?.takeIf { it.username.isEmpty() && it.password.isEmpty() && !isBili }?.toString()
+            val castMediaId = item?.mediaId
+            val sourcePath = item?.mediaMetadata?.extras?.getString("raw").orEmpty()
+            val mime = when {
+                sourcePath.contains(".m3u8", true) -> "application/vnd.apple.mpegurl"
+                sourcePath.contains(".mpd", true) -> "application/dash+xml"
+                else -> "video/mp4"
+            }
+            CtCastSheet(cast, url, listOf(current?.title.orEmpty(), detail?.episodes?.getOrNull(index)?.title.orEmpty())
+                .filter(String::isNotBlank).distinct().joinToString(" · "),
+                if (isLive) 0 else positionMs, mime, onStarted = { if (player?.currentMediaItem?.mediaId == castMediaId) player?.pause() else cast.mediaChanged() }, onDismiss = { castSheet = false })
+        }
+        if (switching && !pip) current?.takeIf { it.source != "__live__" }?.let { film ->
+            CtSourceSwitchSheet(tv, film, detail, index, player?.currentPosition ?: positionMs,
+                onDismiss = { switching = false },
+                onSelected = { next, target, position ->
+                    val controller = player?.takeIf { it.isConnected && it.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) }
+                    if (controller == null) {
+                        // No usable session: open the selected source as a fresh playback request.
+                        OpenCtPlayerActivity.open(context, next.video, target, position, owner)
+                        switching = false; finish()
+                    } else {
+                        tv.resetBiliQuality()
+                        val items = next.episodes.mapIndexed { i, episode ->
+                            ctMediaItem(next.video, episode, i, owner, tv.biliQuality)
+                        }
+                        controller.setMediaItems(items, target, position)
+                        detail = next; current = next.video; index = target
+                        error = null; loading = true; switching = false
+                        // Retrying now uses the newly selected source, not the original launch intent.
+                        launch.putExtra("video", next.video.toJson().toString()).putExtra("index", target)
+                            .putExtra("position", position)
+                        controller.prepare(); controller.play()
+                    }
+                })
         }
         detail?.let { data ->
             if (episodes) {

@@ -45,7 +45,7 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
     var showAll by remember { mutableStateOf(false) }
     var showBiliAccount by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val wanted = remember(video.key) { tv.switchIndex.also { tv.switchIndex = -1 } }
+    var switching by remember(video.key) { mutableStateOf(false) }
     LaunchedEffect(video.key, retry) {
         error = null
         try { detail = tv.detail(video) }
@@ -59,20 +59,14 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
     val record = tv.store?.watchEntry(film)
     val historyResume = if (record != null && record.optInt("index") !in 0 until count)
         0 to 0L else ctResume(record, count)
-    val resume = if (wanted >= 0 && count > 0) {
-        val target = wanted.coerceIn(0, count - 1)
-        // 同集换源时使用历史进度；不同集或来源集数不兼容时不套用旧时间。
-        if (record != null && wanted == record.optInt("index") && target == wanted)
-            target to (record.optLong("position").coerceAtLeast(0) * 1000L)
-        else target to 0L
-    } else historyResume
+    val resume = historyResume
     val favorite = tv.store?.entry("favorites", video.key) != null
     val canPlayBili = state.biliLocalConnected
     val play: (Int, Long) -> Unit = { index, position ->
         if (film.source == CT_BILI_SOURCE && !canPlayBili) ctOpenBili(context, seasonId = film.id.removePrefix("ss:").toLongOrNull())
         else if (count > 0) OpenCtPlayerActivity.open(context, film, index, position, state.owner)
     }
-    val changeSource = { tv.beginSourceSwitch(film, resume.first) }
+    val changeSource = { switching = true }
     val pageSize = 20
     val pageCount = if (count > 0) (count + pageSize - 1) / pageSize else 0
     var episodePage by remember(video.key, count) { mutableIntStateOf((resume.first / pageSize).coerceIn(0, (pageCount - 1).coerceAtLeast(0))) }
@@ -520,5 +514,10 @@ internal fun CtDetailPage(video: CtVideo, tv: OpenCtViewModel, onBack: () -> Uni
         "${film.title} · 选集", count, resume.first,
         onSelect = { showAll = false; play(it, 0) }, onDismiss = { showAll = false }
     )
+    if (switching) CtSourceSwitchSheet(tv, film, data, resume.first, resume.second,
+        onDismiss = { switching = false }, onSelected = { alternative, selected, position ->
+            switching = false
+            OpenCtPlayerActivity.open(context, alternative.video, selected, position, state.owner)
+        })
     if (showBiliAccount) CtBiliAccountSheet(tv, onDismiss = { showBiliAccount = false })
 }

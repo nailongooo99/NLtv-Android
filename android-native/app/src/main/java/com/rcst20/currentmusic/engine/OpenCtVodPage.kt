@@ -76,29 +76,29 @@ internal fun ctVodPageSlots(tv: OpenCtViewModel, open: (CtVideo) -> Unit, onSour
                     CtPlaybackSourcePicker(tv, "选择点播源", selected, onSelect = { key ->
                         sourceGroup = ""
                         selected = key; category = ""; page = 1
-                    }, allowEnable = true, candidates = availableSources)
+                    }, allowEnable = true, candidates = availableSources, couiHeader = true)
                 }
                 TextButton(onClick = onSources) { Text("源管理") }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CtChoiceMenu("来源类型", linkedMapOf("" to "全部来源") +
-                    enabledSources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, sourceGroup) {
+                    enabledSources.map(::ctSourceGroup).distinct().sorted().associateWith { it }, sourceGroup, couiHeader = true) {
                     sourceGroup = it; page = 1
                 }
                 if (categories.isNotEmpty()) {
                     val names = categories.associate { it.id to it.name }
                     CtChoiceMenu("影片分类", linkedMapOf("" to "全部分类") + categories.associate {
                         it.id to (names[it.parent]?.let { parent -> "$parent · " }.orEmpty() + it.name)
-                    }, category) { category = it; page = 1 }
+                    }, category, couiHeader = true) { category = it; page = 1 }
                 }
                 val genres = data?.genresByKey?.values.orEmpty().flatten().distinct().sorted()
                 if (genres.isNotEmpty()) CtChoiceMenu("本页题材", linkedMapOf("" to "全部题材（本页）") +
-                    genres.associateWith { it }, genre) { genre = it }
+                    genres.associateWith { it }, genre, couiHeader = true) { genre = it }
             }
             if (categoryUnavailable && source != null)
                 Text("当前来源未提供可用的分类目录，可继续搜索或按页浏览。", style = CtTheme.typography.bodySmall,
                     color = CtTheme.colorScheme.onSurfaceVariant)
-            CtSearchBar(text, { text = it.take(200) }, "搜索当前来源", onSubmit = {
+            CtCouiSearchBar(text, { text = it.take(200) }, "搜索当前来源", onSubmit = {
                 keyword = text.trim(); page = 1; retry++
             }, onClear = { text = ""; keyword = ""; page = 1 })
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))

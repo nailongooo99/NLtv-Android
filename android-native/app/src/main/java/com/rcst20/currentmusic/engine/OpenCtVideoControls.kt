@@ -48,7 +48,7 @@ internal fun OpenCtVideoStage(
     danmakuConfig: CtDanmakuConfig = CtDanmakuConfig(),
     onDanmaku: () -> Unit = {}, onDanmakuSettings: () -> Unit = {}, onAdMarks: () -> Unit = {},
     qualityLabel: String? = null, onQuality: () -> Unit = {}, onOfficial: (() -> Unit)? = null,
-    biliAccountLabel: String? = null, onBiliAccount: (() -> Unit)? = null
+    biliAccountLabel: String? = null, onBiliAccount: (() -> Unit)? = null, onCast: (() -> Unit)? = null
 ) {
     var controls by remember { mutableStateOf(true) }
     var activity by remember { mutableIntStateOf(0) }
@@ -156,6 +156,7 @@ internal fun OpenCtVideoStage(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        onCast?.let { CtStageActionPill("投屏", onClick = it) }
                                         if (canChooseEpisode && !isLive) CtStageActionPill("选集", onClick = onEpisodes)
                                         if (!isLive) {
                                             if (qualityLabel != null) CtStageActionPill(qualityLabel, active = true, onClick = onQuality)
